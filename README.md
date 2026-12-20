@@ -6,7 +6,7 @@ A remote MCP server with one tool, **Send iMessage** (`send_imessage`). Add it t
 
 - **Only you:** your number is set on the server, so agents can't text anyone else.
 - **iMessage only:** a message never falls back to SMS. If iMessage can't deliver it, the agent is told.
-- **Replies:** your messages reach your dot. Swipe replies include the message you're replying to, and the dot can answer in the same thread.
+- **Replies:** your messages reach your dot and show as Read once it has them. Swipe replies include the message you're replying to, and the dot can answer in the same thread.
 - **No secret in the URL:** sign-in is [keymaster](https://github.com/amxv/keymaster) OAuth with your passkey.
 
 Site and docs: https://imessage-mcp.ashray.xyz · MCP endpoint: `https://imessage-mcp.ashray.xyz/mcp`

@@ -75,7 +75,8 @@ type webhookEvent struct {
 		ID        string `json:"id"`
 		Direction string `json:"direction"`
 		Chat      struct {
-			IsGroup bool `json:"is_group"`
+			ID      string `json:"id"`
+			IsGroup bool   `json:"is_group"`
 		} `json:"chat"`
 		SenderHandle struct {
 			Handle string `json:"handle"`
@@ -132,6 +133,11 @@ func linqWebhook(w http.ResponseWriter, r *http.Request) {
 		}
 		http.Error(w, "could not reach the dot", http.StatusBadGateway)
 		return
+	}
+	// The dot has it: show the user a read receipt. A failure here is only
+	// cosmetic, so it is logged and the webhook still succeeds.
+	if err := markChatRead(r.Context(), config.linq, event.Data.Chat.ID); err != nil {
+		log.Printf("linq webhook: marking chat read: %v", err)
 	}
 	w.WriteHeader(http.StatusNoContent)
 }

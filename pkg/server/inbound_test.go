@@ -59,7 +59,7 @@ func receivedEvent(sender, text string, replyTo string) string {
 	data := map[string]any{
 		"id":            "11111111-2222-3333-4444-555555555555",
 		"direction":     "inbound",
-		"chat":          map[string]any{"is_group": false},
+		"chat":          map[string]any{"id": "chat-1", "is_group": false},
 		"sender_handle": map[string]any{"handle": sender, "is_me": false},
 		"parts":         []any{map[string]any{"type": "text", "value": text}},
 	}
@@ -88,12 +88,15 @@ func serve(req *http.Request) *httptest.ResponseRecorder {
 }
 
 func TestWebhookForwardsOwnerMessageToDot(t *testing.T) {
-	_, dot := newInbound(t)
+	linq, dot := newInbound(t)
 	got := serve(signedRequest(receivedEvent(testRecipient, "On my way", ""), time.Now(), testWebhookKey))
 	if got.Code != http.StatusNoContent || len(dot.messages) != 1 {
 		t.Fatalf("expected one forward, got %d %v: %s", got.Code, dot.messages, got.Body.String())
 	}
 	msg := dot.messages[0]
+	if len(linq.marked) != 1 || linq.marked[0] != "chat-1" {
+		t.Fatalf("expected the chat marked read after forwarding, got %v", linq.marked)
+	}
 	if !strings.Contains(msg, "On my way") || !strings.Contains(msg, `set reply_to to "11111111-2222-3333-4444-555555555555"`) || strings.Contains(msg, "swipe reply") {
 		t.Fatalf("unexpected dot message: %s", msg)
 	}
@@ -151,10 +154,13 @@ func TestWebhookIgnoresOtherSendersAndEvents(t *testing.T) {
 }
 
 func TestWebhookAsksLinqToRetryWhenDotFails(t *testing.T) {
-	_, dot := newInbound(t)
+	linq, dot := newInbound(t)
 	dot.status = http.StatusConflict
 	if got := serve(signedRequest(receivedEvent(testRecipient, "hi", ""), time.Now(), testWebhookKey)); got.Code != http.StatusBadGateway {
 		t.Fatalf("expected 502, got %d", got.Code)
+	}
+	if len(linq.marked) != 0 {
+		t.Fatal("marked read although the dot never got the message")
 	}
 	if strings.Contains(dot.messages[0], testDotKey) {
 		t.Fatal("leaked the dm-dot key")

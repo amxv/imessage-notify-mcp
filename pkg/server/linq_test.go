@@ -21,6 +21,7 @@ type fakeLinq struct {
 	calls    atomic.Int32
 	reads    atomic.Int32
 	readBody string
+	marked   []string // chat ids marked read
 	last     map[string]any
 	status   int
 	body     string
@@ -41,6 +42,11 @@ func newFakeLinq(t *testing.T) *fakeLinq {
 				return
 			}
 			_, _ = io.WriteString(w, fake.readBody)
+			return
+		}
+		if chat, ok := strings.CutPrefix(r.URL.Path, "/v3/chats/"); ok && r.Method == http.MethodPost && strings.HasSuffix(chat, "/read") {
+			fake.marked = append(fake.marked, strings.TrimSuffix(chat, "/read"))
+			w.WriteHeader(http.StatusNoContent)
 			return
 		}
 		fake.calls.Add(1)

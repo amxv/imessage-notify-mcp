@@ -52,7 +52,7 @@ dm-dot → your ChatGPT dot (message.created event)
 
 A Linq webhook subscription for `message.received` on the line posts to `/linq/webhook`, which Vercel rewrites to the same Go Function; the route bypasses keymaster and is authenticated by the signature instead. `pkg/server/inbound.go` checks the HMAC against `LINQ_WEBHOOK_SECRET` and rejects timestamps more than five minutes off. It forwards only direct, inbound messages whose sender is `IMESSAGE_RECIPIENT`, since anyone can text the line.
 
-The dot receives the text (attachments as labelled links), the quoted part of the message a swipe reply points at, and the Linq id to pass as `reply_to` to answer in the thread. A dm-dot failure returns 502 so Linq retries for up to an hour; a missing setting returns 503. Linq delivers at least once and dm-dot has no idempotency key, so a retry after a slow but successful forward can reach the dot twice.
+The dot receives the text (attachments as labelled links), the quoted part of the message a swipe reply points at, and the Linq id to pass as `reply_to` to answer in the thread. Once dm-dot accepts it, the server marks the chat read (`POST /v3/chats/{id}/read`), so iMessage shows you a read receipt; a failure there is only logged. A dm-dot failure returns 502 so Linq retries for up to an hour; a missing setting returns 503. Linq delivers at least once and dm-dot has no idempotency key, so a retry after a slow but successful forward can reach the dot twice.
 
 **Important for Vercel:** Go Functions compile under a generated handler package. Import application code from a public Go package such as `pkg/server`, not directly from a Go `internal/` package. The generated handler can't satisfy Go's internal-import restriction, even though a local Go build can.
 

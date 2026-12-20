@@ -201,6 +201,29 @@ func getMessage(ctx context.Context, config linqConfig, id string) (linqMessage,
 	return msg, nil
 }
 
+// markChatRead marks every message in the chat read (POST /v3/chats/{id}/read),
+// which shows the sender a read receipt on iMessage.
+func markChatRead(ctx context.Context, config linqConfig, chatID string) error {
+	if chatID == "" {
+		return errors.New("no chat id")
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, linqBaseURL+"/v3/chats/"+url.PathEscape(chatID)+"/read", nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Authorization", "Bearer "+config.apiKey)
+	resp, err := linqHTTP.Do(req)
+	if err != nil {
+		return fmt.Errorf("could not reach Linq: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<16))
+		return linqError(resp, raw)
+	}
+	return nil
+}
+
 // linqError turns a Linq error response into a message safe to show the agent.
 func linqError(resp *http.Response, raw []byte) error {
 	var parsed struct {
