@@ -64,4 +64,4 @@ Use your `/mcp` URL with OAuth and leave the client ID and secret empty. Sign in
 
 Ask: *"text me 'hello from my agent' on iMessage"*. A blue bubble should arrive within seconds, and the tool reports the service and delivery status Linq settled on.
 
-Next: let your agents hear back from you with [Texting back](/docs/replies), or see exactly what the tool accepts in the [tool reference](/docs/tool).
+Next, optionally: let your agents hear back from you with [Texting back](/docs/replies), which needs a [dm-dot](https://github.com/amxv/dm-dot) deployment, or see exactly what the tool accepts in the [tool reference](/docs/tool).

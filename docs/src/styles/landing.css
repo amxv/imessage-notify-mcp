@@ -114,6 +114,7 @@
 .card p{color:var(--mute);font-size:16px}
 .card.big{grid-column:span 7}.card.small{grid-column:span 5}
 .card.wide{grid-column:span 12;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:40px;align-items:center}
+.opt{font:400 12px var(--mono);color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:2px 8px;margin-left:8px;vertical-align:middle}
 .thread{display:flex;flex-direction:column;gap:8px}
 .thread small{align-self:flex-end;font-size:12px;color:var(--dim);padding-right:6px}
 .bubble.me{align-self:flex-end;background:var(--blue);color:#fff;border-radius:20px 20px 6px 20px}

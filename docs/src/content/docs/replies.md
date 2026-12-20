@@ -6,7 +6,7 @@ category: Start
 summary: Two-way iMessage with your dot.
 ---
 
-Sending is one way by default. With replies set up, anything you text the Linq line goes to your ChatGPT dot through [dm-dot](https://github.com/amxv/dm-dot), and the dot answers with `send_imessage`.
+Texting back is optional: without it, everything else works and agents can still text you. With replies set up, anything you text the Linq line goes to your ChatGPT dot through [dm-dot](https://github.com/amxv/dm-dot), and the dot answers with `send_imessage`.
 
 ```text
 You text the line, or swipe-reply to a message

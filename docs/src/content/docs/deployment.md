@@ -34,7 +34,7 @@ Pull requests from forks get no secrets, so they run the checks but never deploy
 | --- | --- |
 | `KEYMASTER_URL`, `MCP_RESOURCE_URL` | Every MCP request. `MCP_RESOURCE_URL` is the exact `/mcp` URL clients use. |
 | `LINQ_API_KEY`, `IMESSAGE_RECIPIENT` | Sending. |
-| `LINQ_WEBHOOK_SECRET`, `DM_DOT_API_URL`, `DM_DOT_REST_API_KEY` | [Texting back](/docs/replies). |
+| `LINQ_WEBHOOK_SECRET`, `DM_DOT_API_URL`, `DM_DOT_REST_API_KEY` | Optional: only for [texting back](/docs/replies). |
 
 Set them in the Production environment. Changes apply on the next deployment. The static site reads none of them.
 

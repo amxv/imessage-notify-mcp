@@ -2,11 +2,11 @@
 
 Let your agents text you on iMessage, and text them back.
 
-A remote MCP server with one tool, **Send iMessage** (`send_imessage`). Add it to ChatGPT or Claude, then say "text me on iMessage when you're done". Messages go through the [Linq API](https://docs.linqapp.com/channel/imessage). When you reply in that chat, your reply goes to your ChatGPT dot through [dm-dot](https://github.com/amxv/dm-dot).
+A remote MCP server with one tool, **Send iMessage** (`send_imessage`). Add it to ChatGPT or Claude, then say "text me on iMessage when you're done". Messages go through the [Linq API](https://docs.linqapp.com/channel/imessage). Optionally, when you reply in that chat, your reply goes to your ChatGPT dot through [dm-dot](https://github.com/amxv/dm-dot).
 
 - **Only you:** your number is set on the server, so agents can't text anyone else.
 - **iMessage only:** a message never falls back to SMS. If iMessage can't deliver it, the agent is told.
-- **Replies:** your messages reach your dot, show as Read once it has them, and the typing dots appear while it answers. Swipe replies include the message you're replying to, and the dot can answer in the same thread.
+- **Replies (optional, needs dm-dot):** your messages reach your dot, show as Read once it has them, and the typing dots appear while it answers. Swipe replies include the message you're replying to, and the dot can answer in the same thread.
 - **No secret in the URL:** sign-in is [keymaster](https://github.com/amxv/keymaster) OAuth with your passkey.
 
 ## Connect
@@ -28,11 +28,11 @@ Add your MCP endpoint, such as `https://your-project.vercel.app/mcp`, with OAuth
    | `MCP_RESOURCE_URL` | This server's `/mcp` URL |
    | `LINQ_API_KEY` | Linq API token |
    | `IMESSAGE_RECIPIENT` | Your number (`+14155550123`) or Apple ID email |
-   | `DM_DOT_API_URL` | Your [dm-dot](https://github.com/amxv/dm-dot) API URL (for replies) |
-   | `DM_DOT_REST_API_KEY` | dm-dot's REST key (for replies) |
-   | `LINQ_WEBHOOK_SECRET` | Signing secret from step 3 (for replies) |
+   | `DM_DOT_API_URL` | Your [dm-dot](https://github.com/amxv/dm-dot) API URL (optional, for replies) |
+   | `DM_DOT_REST_API_KEY` | dm-dot's REST key (optional, for replies) |
+   | `LINQ_WEBHOOK_SECRET` | Signing secret from step 3 (optional, for replies) |
 
-3. **Replies:** subscribe your line to Linq's `message.received` webhook. Save the `signing_secret` from the response as `LINQ_WEBHOOK_SECRET`; Linq shows it only once.
+3. **Replies (optional):** skip this step if you only want agents to text you. Otherwise subscribe your line to Linq's `message.received` webhook. Save the `signing_secret` from the response as `LINQ_WEBHOOK_SECRET`; Linq shows it only once.
 
    ```sh
    curl -X POST https://api.linqapp.com/api/partner/v3/webhook-subscriptions \
