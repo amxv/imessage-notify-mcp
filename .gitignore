@@ -20,3 +20,6 @@
 !.env.example
 .vercel
 .env*.local
+
+# Agent scratch
+/tmp/

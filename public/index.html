@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>imessage-notify: let your agents text you</title>
+<meta name="description" content="A remote MCP server with one tool, Send iMessage. Tell ChatGPT or Claude to text you, and the message lands on your phone.">
+<meta name="theme-color" content="#0b0f1a">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0b0f1a; --ink-2:#121828; --ink-3:#1a2236;
+  --paper:#f4efe6; --mute:#9aa3b8; --dim:#6b7489; --line:rgba(244,239,230,.1);
+  --blue:#0a84ff; --blue-soft:#5eb0ff; --dusk-1:#ff8a5b; --dusk-2:#e2557a; --dusk-3:#6a4bd8;
+  --serif:"Instrument Serif",ui-serif,Georgia,serif;
+  --sans:"Bricolage Grotesque",ui-sans-serif,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;overflow-x:clip}
+body{background:var(--ink);color:var(--paper);font:400 17px/1.6 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit}
+::selection{background:var(--blue);color:#fff}
+.grain{position:fixed;inset:0;pointer-events:none;z-index:50;opacity:.07;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.wrap{width:min(1180px,100% - 48px);margin-inline:auto}
+
+/* nav */
+nav{position:sticky;top:0;z-index:40;backdrop-filter:blur(14px) saturate(140%);background:rgba(11,15,26,.62);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+.mark{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:-.01em;text-decoration:none}
+.mark svg{width:26px;height:26px}
+.mark span em{font-family:var(--serif);font-style:italic;font-weight:400;font-size:1.15em;color:var(--blue-soft)}
+.nav-links{display:flex;align-items:center;gap:28px;font-size:15px;color:var(--mute)}
+.nav-links a{text-decoration:none;transition:color .2s}
+.nav-links a:hover{color:var(--paper)}
+.btn{display:inline-flex;align-items:center;gap:8px;border:0;cursor:pointer;font:500 15px var(--sans);text-decoration:none;border-radius:999px;padding:10px 18px;transition:transform .2s,background .2s,box-shadow .2s}
+.btn-blue{background:var(--blue);color:#fff;box-shadow:0 8px 30px -8px rgba(10,132,255,.7)}
+.btn-blue:hover{transform:translateY(-1px);background:#2492ff}
+
+/* hero */
+.hero{position:relative;padding:96px 0 120px;isolation:isolate;overflow:clip}
+.hero::before{content:"";position:absolute;z-index:-1;width:900px;height:900px;right:-260px;top:-260px;border-radius:50%;
+  background:radial-gradient(circle at 40% 40%,rgba(255,138,91,.38),rgba(226,85,122,.22) 35%,rgba(106,75,216,.12) 60%,transparent 72%);filter:blur(20px)}
+.hero .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:56px;align-items:center}
+.hero .wrap>*,.connect .wrap>*,.flow>*,.grid>*{min-width:0}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font:500 13px var(--mono);letter-spacing:.02em;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:6px 14px 6px 10px}
+.eyebrow i{width:8px;height:8px;border-radius:50%;background:#34c759;box-shadow:0 0 0 4px rgba(52,199,89,.18);animation:pulse 2.4s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 7px rgba(52,199,89,0)}}
+h1{font:400 clamp(56px,8vw,112px)/.92 var(--serif);letter-spacing:-.025em;margin:28px 0 28px}
+h1 em{font-style:italic;background:linear-gradient(100deg,var(--dusk-1),var(--dusk-2) 55%,var(--blue-soft));-webkit-background-clip:text;background-clip:text;color:transparent;padding-right:.08em}
+.lede{font-size:20px;line-height:1.55;color:#cfd3dd;max-width:30ch}
+.lede strong{color:var(--paper);font-weight:500}
+.url{margin-top:40px;display:flex;align-items:center;gap:6px;max-width:520px;background:var(--ink-2);border:1px solid var(--line);border-radius:16px;padding:6px 6px 6px 18px}
+.url code{font:400 15px var(--mono);color:#dfe3ec;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.url code b{color:var(--blue-soft);font-weight:400}
+.url .btn{padding:10px 16px;border-radius:11px}
+.fine{margin-top:14px;font-size:14px;color:var(--dim);display:flex;gap:18px;flex-wrap:wrap}
+.fine span::before{content:"✓ ";color:#34c759}
+
+/* phone */
+.phone-stage{position:relative;display:grid;place-items:center;perspective:1600px}
+.phone{position:relative;width:330px;height:670px;border-radius:56px;padding:12px;background:linear-gradient(145deg,#2a3042,#0e121c);
+  box-shadow:0 0 0 1.5px #3a4256 inset,0 60px 120px -30px rgba(0,0,0,.8),0 30px 60px -40px rgba(226,85,122,.5);transform:rotateY(-14deg) rotateX(6deg) rotateZ(1.5deg);transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+.phone:hover{transform:rotateY(-6deg) rotateX(3deg)}
+.screen{position:relative;height:100%;border-radius:45px;overflow:hidden;
+  background:radial-gradient(120% 70% at 30% 10%,#ff9a6b 0%,#e2557a 38%,#5b3fc4 72%,#1b1640 100%)}
+.screen::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,transparent 55%,rgba(10,10,30,.45))}
+.island{position:absolute;top:12px;left:50%;translate:-50% 0;width:110px;height:32px;border-radius:20px;background:#000;z-index:3}
+.lock{position:relative;z-index:2;text-align:center;padding-top:74px;color:#fff}
+.lock .date{font:500 16px var(--sans);opacity:.85}
+.lock .time{font:600 92px/1 var(--sans);letter-spacing:-.04em;margin-top:2px;font-variation-settings:"opsz" 96}
+.stack{position:absolute;z-index:2;left:12px;right:12px;bottom:118px;display:flex;flex-direction:column;gap:8px}
+.note{display:grid;grid-template-columns:38px 1fr;gap:10px;align-items:start;padding:11px 13px;border-radius:22px;color:#111;
+  background:rgba(245,245,250,.78);backdrop-filter:blur(18px) saturate(160%);box-shadow:0 8px 24px -10px rgba(0,0,0,.4);
+  opacity:0;transform:translateY(-18px) scale(.96);animation:drop .7s cubic-bezier(.2,.9,.3,1.2) forwards}
+.note:nth-child(1){animation-delay:.9s}.note:nth-child(2){animation-delay:2.1s}.note:nth-child(3){animation-delay:3.3s}
+@keyframes drop{to{opacity:1;transform:none}}
+.app{width:38px;height:38px;border-radius:10px;background:linear-gradient(#5ff777,#12c13a);display:grid;place-items:center}
+.app svg{width:24px;height:24px}
+.note .top{display:flex;justify-content:space-between;font:600 14px var(--sans)}
+.note .top small{font-weight:400;color:#6b6b72;font-size:12.5px}
+.note p{font-size:14px;line-height:1.35;color:#1d1d22;margin-top:1px}
+.dock{position:absolute;z-index:2;bottom:34px;left:50%;translate:-50% 0;display:flex;gap:120px}
+.dock span{width:46px;height:46px;border-radius:50%;background:rgba(30,30,40,.35);backdrop-filter:blur(10px)}
+.homebar{position:absolute;z-index:2;bottom:10px;left:50%;translate:-50% 0;width:130px;height:5px;border-radius:3px;background:#fff;opacity:.9}
+.tag{position:absolute;z-index:4;font:500 13px var(--mono);background:var(--ink-2);border:1px solid var(--line);border-radius:12px;padding:9px 13px;color:#cfd3dd;box-shadow:0 20px 40px -20px #000;animation:float 6s ease-in-out infinite}
+.tag b{color:var(--blue-soft);font-weight:500}
+.tag.t1{left:-30px;top:120px}
+.tag.t2{right:-18px;bottom:70px;animation-delay:-3s}
+@keyframes float{50%{transform:translateY(-10px)}}
+
+/* sections */
+section{position:relative;padding:120px 0}
+.kicker{font:500 13px var(--mono);color:var(--blue-soft);letter-spacing:.04em;text-transform:lowercase}
+h2{font:400 clamp(40px,5.2vw,68px)/1 var(--serif);letter-spacing:-.02em;margin-top:16px;max-width:16ch}
+h2 em{font-style:italic;color:var(--dusk-1)}
+.sub{color:var(--mute);font-size:18px;max-width:52ch;margin-top:18px}
+
+/* flow */
+.flow{margin-top:64px;display:grid;grid-template-columns:1fr 64px 1fr 64px 1fr;align-items:stretch}
+.stage{background:var(--ink-2);border:1px solid var(--line);border-radius:24px;padding:26px;display:flex;flex-direction:column;gap:18px;min-height:250px}
+.stage .n{font:500 12px var(--mono);color:var(--dim)}
+.stage h3{font:500 21px var(--sans);letter-spacing:-.01em}
+.prompt{margin-top:auto;background:var(--ink-3);border-radius:16px;padding:14px 16px;font-size:15px;color:#dfe3ec;position:relative}
+.prompt::after{content:"";display:inline-block;width:2px;height:1.05em;background:var(--blue-soft);vertical-align:-3px;margin-left:2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.call{margin-top:auto;font:400 13.5px/1.7 var(--mono);background:#0a0d16;border:1px solid var(--line);border-radius:16px;padding:14px 16px;color:#aab2c4}
+.call .k{color:var(--dusk-1)}.call .s{color:#8ee0a1}.call .ok{color:#34c759}
+.bubble-row{margin-top:auto;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.bubble-row small{font-size:12px;color:var(--dim);padding-left:6px}
+.bubble{background:#e9e9eb;color:#111;border-radius:20px 20px 20px 6px;padding:10px 15px;font-size:15px;line-height:1.4;max-width:92%}
+.arrow{display:grid;place-items:center;color:var(--dim)}
+.arrow svg{width:36px;height:12px}
+.arrow path{stroke-dasharray:4 5;animation:dash 1.2s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-18}}
+
+/* details */
+.details{background:linear-gradient(to bottom,var(--ink),#0e1322 30%,var(--ink))}
+.grid{margin-top:64px;display:grid;grid-template-columns:repeat(12,1fr);gap:18px}
+.card{position:relative;overflow:hidden;background:var(--ink-2);border:1px solid var(--line);border-radius:24px;padding:30px;transition:border-color .3s,transform .3s}
+.card:hover{border-color:rgba(94,176,255,.35);transform:translateY(-3px)}
+.card h3{font:500 22px var(--sans);letter-spacing:-.01em;margin-bottom:10px}
+.card p{color:var(--mute);font-size:16px}
+.card.big{grid-column:span 7}.card.small{grid-column:span 5}
+.figure{font:400 clamp(80px,10vw,132px)/.85 var(--serif);letter-spacing:-.04em;margin-bottom:18px}
+.figure em{font-style:italic;color:var(--blue-soft)}
+.meter{margin-top:22px;height:6px;border-radius:3px;background:var(--ink-3);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--dusk-2));border-radius:3px;transition:width 1.8s cubic-bezier(.2,.8,.2,1) .3s}
+.in .meter i{width:100%}
+.meter-label{display:flex;justify-content:space-between;font:400 12px var(--mono);color:var(--dim);margin-top:8px}
+.only{display:flex;gap:10px;margin-bottom:22px;flex-wrap:wrap}
+.chip{font:400 13px var(--mono);border:1px solid var(--line);border-radius:999px;padding:6px 12px;color:var(--mute)}
+.chip.x{text-decoration:line-through;opacity:.55}
+.chip.yes{color:#fff;background:var(--blue);border-color:var(--blue)}
+.lockline{display:flex;align-items:center;gap:12px;margin-bottom:22px;font:400 14px var(--mono);color:#cfd3dd;background:var(--ink-3);border-radius:12px;padding:12px 14px}
+.lockline svg{width:16px;height:16px;flex:none;color:#34c759}
+.svc{display:flex;gap:8px;margin-bottom:22px}
+.svc span{font:500 13px var(--sans);border-radius:999px;padding:6px 12px;background:var(--ink-3);color:var(--dim)}
+.svc span:first-child{background:var(--blue);color:#fff}
+
+/* connect */
+.connect .wrap{display:grid;grid-template-columns:.8fr 1.2fr;gap:64px;align-items:start}
+.tabs{display:flex;gap:6px;background:var(--ink-2);border:1px solid var(--line);border-radius:14px;padding:5px;width:max-content}
+.tabs button{all:unset;cursor:pointer;font:500 14px var(--sans);padding:8px 16px;border-radius:10px;color:var(--mute);transition:background .2s,color .2s}
+.tabs button[aria-selected="true"]{background:var(--ink-3);color:var(--paper)}
+.panel{margin-top:18px;background:var(--ink-2);border:1px solid var(--line);border-radius:24px;padding:10px 30px}
+.panel[hidden]{display:none}
+.panel ol{list-style:none;counter-reset:s}
+.panel li{counter-increment:s;display:grid;grid-template-columns:44px 1fr;gap:6px;padding:20px 0;border-bottom:1px solid var(--line);color:#cfd3dd}
+.panel li:last-child{border-bottom:0}
+.panel li::before{content:counter(s,decimal-leading-zero);font:400 13px var(--mono);color:var(--dim);padding-top:3px}
+.panel b{color:var(--paper);font-weight:500}
+.panel code{font:400 13.5px var(--mono);background:var(--ink-3);border-radius:6px;padding:2px 7px;color:#dfe3ec;word-break:break-all}
+
+footer{border-top:1px solid var(--line);padding:40px 0 56px;color:var(--dim);font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
+footer em{font-family:var(--serif);font-size:1.25em;color:var(--mute)}
+
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .9s cubic-bezier(.2,.8,.2,1),transform .9s cubic-bezier(.2,.8,.2,1)}
+.reveal.in{opacity:1;transform:none}
+.d1{transition-delay:.1s}.d2{transition-delay:.2s}.d3{transition-delay:.3s}
+.hero .rise{opacity:0;transform:translateY(22px);animation:rise 1s cubic-bezier(.2,.8,.2,1) forwards}
+.rise.r1{animation-delay:.05s}.rise.r2{animation-delay:.18s}.rise.r3{animation-delay:.32s}.rise.r4{animation-delay:.46s}.rise.r5{animation-delay:.6s}
+@keyframes rise{to{opacity:1;transform:none}}
+
+.toast{position:fixed;left:50%;bottom:28px;translate:-50% 20px;opacity:0;z-index:60;background:var(--paper);color:var(--ink);font:500 14px var(--sans);padding:10px 18px;border-radius:999px;transition:all .3s}
+.toast.show{opacity:1;translate:-50% 0}
+
+@media (max-width:980px){
+  .hero .wrap,.connect .wrap{grid-template-columns:1fr}
+  .phone-stage{margin-top:20px}
+  .flow{grid-template-columns:1fr}
+  .arrow{height:44px}.arrow svg{transform:rotate(90deg)}
+  .card.big,.card.small{grid-column:span 12}
+}
+@media (max-width:640px){
+  body{font-size:16px}
+  .nav-links a:not(.btn){display:none}
+  .hero{padding:56px 0 80px}
+  section{padding:84px 0}
+  .phone{transform:none;width:300px;height:610px}
+  .lock .time{font-size:80px}
+  .tag{display:none}
+  .url code{font-size:12.5px}
+  h1{font-size:clamp(48px,14vw,64px)}
+  .panel{padding:4px 20px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .note,.rise,.reveal{opacity:1!important;transform:none!important}
+  .meter i{width:100%}
+}
+</style>
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+
+<nav>
+  <div class="wrap">
+    <a class="mark" href="#top" aria-label="imessage-notify home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0a84ff"/><path d="M16 8.5c-5 0-9 3.1-9 7 0 2.2 1.3 4.2 3.4 5.5-.2 1.3-.9 2.5-1.9 3.4 2 0 3.8-.8 5-1.9.8.2 1.6.3 2.5.3 5 0 9-3.1 9-7s-4-7.3-9-7.3Z" fill="#fff"/></svg>
+      <span>imessage<em>notify</em></span>
+    </a>
+    <div class="nav-links">
+      <a href="#how">How it works</a>
+      <a href="#details">Details</a>
+      <a href="#connect">Connect</a>
+      <button class="btn btn-blue" data-copy>Copy MCP URL</button>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow rise r1"><i></i>Remote MCP server · one tool</span>
+      <h1 class="rise r2">Tell your agent to text you. <em>It will.</em></h1>
+      <p class="lede rise r3">Add one URL to ChatGPT or Claude. Then say <strong>"text me on iMessage when you're done"</strong> and walk away. The message lands on your phone.</p>
+      <div class="url rise r4">
+        <code><b>https://</b>imessage-mcp.ashray.xyz/mcp</code>
+        <button class="btn btn-blue" data-copy>Copy</button>
+      </div>
+      <div class="fine rise r5"><span>Passkey sign-in</span><span>No secret in the URL</span><span>Only ever texts you</span></div>
+    </div>
+
+    <div class="phone-stage" aria-hidden="true">
+      <div class="phone">
+        <div class="screen">
+          <div class="island"></div>
+          <div class="lock"><div class="date">Sunday, December 20</div><div class="time">9:41</div></div>
+          <div class="stack">
+            <div class="note"><div class="app"><svg viewBox="0 0 24 24"><path d="M12 4C7 4 3 7.1 3 11c0 2.2 1.3 4.2 3.4 5.5-.2 1.3-.9 2.5-1.9 3.4 2 0 3.8-.8 5-1.9.8.2 1.6.3 2.5.3 5 0 9-3.1 9-7S17 4 12 4Z" fill="#fff"/></svg></div><div><div class="top">Agent <small>now</small></div><p>Refactor's merged. All 214 tests pass on main.</p></div></div>
+            <div class="note"><div class="app"><svg viewBox="0 0 24 24"><path d="M12 4C7 4 3 7.1 3 11c0 2.2 1.3 4.2 3.4 5.5-.2 1.3-.9 2.5-1.9 3.4 2 0 3.8-.8 5-1.9.8.2 1.6.3 2.5.3 5 0 9-3.1 9-7S17 4 12 4Z" fill="#fff"/></svg></div><div><div class="top">Agent <small>2m ago</small></div><p>Your research brief is ready: 3 vendors, one clear pick.</p></div></div>
+            <div class="note"><div class="app"><svg viewBox="0 0 24 24"><path d="M12 4C7 4 3 7.1 3 11c0 2.2 1.3 4.2 3.4 5.5-.2 1.3-.9 2.5-1.9 3.4 2 0 3.8-.8 5-1.9.8.2 1.6.3 2.5.3 5 0 9-3.1 9-7S17 4 12 4Z" fill="#fff"/></svg></div><div><div class="top">Agent <small>18m ago</small></div><p>Heads up: the deploy needs your approval.</p></div></div>
+          </div>
+          <div class="dock"><span></span><span></span></div>
+          <div class="homebar"></div>
+        </div>
+      </div>
+      <div class="tag t1">tool <b>send_imessage</b></div>
+      <div class="tag t2">service <b>iMessage</b> ✓</div>
+    </div>
+  </div>
+</header>
+
+<section id="how">
+  <div class="wrap">
+    <p class="kicker reveal">// how it goes</p>
+    <h2 class="reveal d1">From a sentence to <em>a buzz</em> in your pocket.</h2>
+    <p class="sub reveal d2">You ask in plain words. The agent calls one tool. Your phone lights up, usually within seconds.</p>
+    <div class="flow">
+      <div class="stage reveal">
+        <span class="n">01 · you</span>
+        <h3>Ask in any chat</h3>
+        <div class="prompt">Clean up the importer and text me on iMessage when it's done</div>
+      </div>
+      <div class="arrow reveal d1"><svg viewBox="0 0 36 12" fill="none"><path d="M0 6h32" stroke="currentColor" stroke-width="1.5"/><path d="M29 2l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-dasharray="none"/></svg></div>
+      <div class="stage reveal d1">
+        <span class="n">02 · the agent</span>
+        <h3>Calls Send iMessage</h3>
+        <div class="call"><span class="k">send_imessage</span>({<br>&nbsp;&nbsp;text: <span class="s">"Importer cleaned up. 3 files, tests green."</span><br>})<br><span class="ok">→ sent over iMessage</span></div>
+      </div>
+      <div class="arrow reveal d2"><svg viewBox="0 0 36 12" fill="none"><path d="M0 6h32" stroke="currentColor" stroke-width="1.5"/><path d="M29 2l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-dasharray="none"/></svg></div>
+      <div class="stage reveal d2">
+        <span class="n">03 · your phone</span>
+        <h3>You get a text</h3>
+        <div class="bubble-row"><div class="bubble">Importer cleaned up. 3 files, tests green.</div><small>iMessage · Delivered</small></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="details" id="details">
+  <div class="wrap">
+    <p class="kicker reveal">// small on purpose</p>
+    <h2 class="reveal d1">Everything it needs. <em>Nothing</em> it could misuse.</h2>
+    <div class="grid">
+      <article class="card big reveal">
+        <div class="figure">10,000<em>.</em></div>
+        <h3>Room for a real update</h3>
+        <p>Messages can run up to 10,000 characters, the same limit Linq enforces. Length is counted the way Linq counts it, so some emoji take two. Anything empty or too long is turned back before it's sent.</p>
+        <div class="meter"><i></i></div>
+        <div class="meter-label"><span>1</span><span>10,000</span></div>
+      </article>
+      <article class="card small reveal d1">
+        <div class="only"><span class="chip yes">you</span><span class="chip x">your boss</span><span class="chip x">a group chat</span><span class="chip x">anyone else</span></div>
+        <h3>Only ever you</h3>
+        <p>Your number lives in the server's settings, not in the tool. Agents only write the words; they can't pick who reads them.</p>
+      </article>
+      <article class="card small reveal">
+        <div class="lockline"><svg viewBox="0 0 16 16" fill="none"><rect x="3" y="7" width="10" height="7" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" stroke="currentColor" stroke-width="1.5"/></svg>imessage-mcp.ashray.xyz/mcp</div>
+        <h3>A plain URL, a passkey</h3>
+        <p>No API key hides in the link. Each assistant signs in through keymaster and you approve it once with your passkey.</p>
+      </article>
+      <article class="card big reveal d1">
+        <div class="svc"><span>iMessage</span><span>RCS</span><span>SMS</span></div>
+        <h3>Real messages, from a real line</h3>
+        <p>Delivery runs through Linq, which sends over iMessage whenever your phone can take it and falls back to RCS or SMS when it can't. The agent hears back which one was used.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="connect" id="connect">
+  <div class="wrap">
+    <div>
+      <p class="kicker reveal">// connect</p>
+      <h2 class="reveal d1">Set up once. <em>Ask</em> forever.</h2>
+      <p class="sub reveal d2">Paste the URL into your assistant, sign in with your passkey, and approve the server on keymaster the first time.</p>
+      <div class="url reveal d3" style="margin-top:32px">
+        <code><b>https://</b>imessage-mcp.ashray.xyz/mcp</code>
+        <button class="btn btn-blue" data-copy>Copy</button>
+      </div>
+    </div>
+    <div class="reveal d1">
+      <div class="tabs" role="tablist">
+        <button role="tab" aria-selected="true" aria-controls="p-chatgpt" id="t-chatgpt">ChatGPT</button>
+        <button role="tab" aria-selected="false" aria-controls="p-claude" id="t-claude">Claude</button>
+        <button role="tab" aria-selected="false" aria-controls="p-code" id="t-code">Claude Code</button>
+      </div>
+      <div class="panel" role="tabpanel" id="p-chatgpt" aria-labelledby="t-chatgpt">
+        <ol>
+          <li><span>Open <b>Plugins → Add (+) → Add custom MCP server</b>.</span></li>
+          <li><span>Paste the URL and choose <b>OAuth</b>. Leave client ID and secret empty.</span></li>
+          <li><span>Sign in with your passkey and approve the server on keymaster.</span></li>
+          <li><span>Say <b>"text me on iMessage"</b> in any chat.</span></li>
+        </ol>
+      </div>
+      <div class="panel" role="tabpanel" id="p-claude" aria-labelledby="t-claude" hidden>
+        <ol>
+          <li><span>Open <b>Customize → Connectors → Add custom connector</b>.</span></li>
+          <li><span>Paste the URL. Leave the OAuth fields empty.</span></li>
+          <li><span>Sign in with your passkey and approve the server on keymaster.</span></li>
+          <li><span>Set <b>Send iMessage</b> to <b>Always allow</b> so agents text you without stopping to ask.</span></li>
+        </ol>
+      </div>
+      <div class="panel" role="tabpanel" id="p-code" aria-labelledby="t-code" hidden>
+        <ol>
+          <li><span>Run <code>claude mcp add --transport http imessage https://imessage-mcp.ashray.xyz/mcp</code></span></li>
+          <li><span>Open <code>/mcp</code> in Claude Code and sign in with your passkey.</span></li>
+          <li><span>Ask it to text you when a long task finishes.</span></li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span><em>imessage-notify</em> · one tool, one recipient</span>
+    <span>Delivered by Linq · Protected by keymaster · Hosted on Vercel</span>
+  </div>
+</footer>
+
+<div class="toast" role="status" aria-live="polite">MCP URL copied</div>
+
+<script>
+const URL_TEXT = "https://imessage-mcp.ashray.xyz/mcp";
+const toast = document.querySelector(".toast");
+let timer;
+document.querySelectorAll("[data-copy]").forEach((button) => {
+  button.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(URL_TEXT); } catch { return; }
+    toast.classList.add("show");
+    clearTimeout(timer);
+    timer = setTimeout(() => toast.classList.remove("show"), 1800);
+  });
+});
+
+const observer = new IntersectionObserver((entries) => {
+  for (const entry of entries) {
+    if (entry.isIntersecting) { entry.target.classList.add("in"); observer.unobserve(entry.target); }
+  }
+}, { threshold: 0.15 });
+document.querySelectorAll(".reveal").forEach((el) => observer.observe(el));
+
+const tabs = document.querySelectorAll('[role="tab"]');
+tabs.forEach((tab) => tab.addEventListener("click", () => {
+  tabs.forEach((t) => {
+    const selected = t === tab;
+    t.setAttribute("aria-selected", String(selected));
+    document.getElementById(t.getAttribute("aria-controls")).hidden = !selected;
+  });
+}));
+</script>
+</body>
+</html>
