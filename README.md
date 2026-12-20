@@ -9,15 +9,15 @@ A remote MCP server with one tool, **Send iMessage** (`send_imessage`). Add it t
 - **Replies:** your messages reach your dot, show as Read once it has them, and the typing dots appear while it answers. Swipe replies include the message you're replying to, and the dot can answer in the same thread.
 - **No secret in the URL:** sign-in is [keymaster](https://github.com/amxv/keymaster) OAuth with your passkey.
 
-Site and docs: https://imessage-mcp.ashray.xyz · MCP endpoint: `https://imessage-mcp.ashray.xyz/mcp`
+Once deployed, the site and docs are at `https://your-project.vercel.app` and the MCP endpoint is `https://your-project.vercel.app/mcp`.
 
 ## Connect
 
-Add `https://imessage-mcp.ashray.xyz/mcp` with OAuth and leave the client ID and secret empty. The first time, approve the new server on keymaster with your passkey.
+Add your MCP endpoint, such as `https://your-project.vercel.app/mcp`, with OAuth and leave the client ID and secret empty. The first time, approve the new server on keymaster with your passkey.
 
 - **ChatGPT:** Plugins → Add (+) → Add custom MCP server.
 - **Claude:** Customize → Connectors → Add custom connector. Set **Send iMessage** to **Always allow**.
-- **Claude Code:** `claude mcp add --transport http imessage https://imessage-mcp.ashray.xyz/mcp`, then `/mcp` to sign in.
+- **Claude Code:** `claude mcp add --transport http imessage https://your-project.vercel.app/mcp`, then `/mcp` to sign in.
 
 ## Self-host
 
@@ -44,7 +44,7 @@ Add `https://imessage-mcp.ashray.xyz/mcp` with OAuth and leave the client ID and
 
 4. **Deploy:** pushes to `main` deploy through the Deploy GitHub Actions workflow. Check the result with `keymaster doctor https://YOUR-HOST/mcp --keymaster $KEYMASTER_URL`.
 
-The [docs](https://imessage-mcp.ashray.xyz/docs) cover the architecture and deployment in more detail.
+The [docs](docs/src/content/docs/) cover the architecture and deployment in more detail.
 
 ## Development
 
