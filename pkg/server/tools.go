@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 
 	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -72,7 +73,10 @@ func sendIMessage(ctx context.Context, _ *mcp.CallToolRequest, input sendInput) 
 	return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: text}}}, nil, nil
 }
 
+// toolError reports a failed call to the agent and logs it. Errors carry no
+// credentials (linqError formats only Linq's code, message and trace id).
 func toolError(err error) *mcp.CallToolResult {
+	log.Printf("send_imessage: %v", err)
 	return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: err.Error()}}}
 }
 
