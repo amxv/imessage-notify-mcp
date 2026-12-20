@@ -106,6 +106,7 @@
 .svc{display:flex;gap:8px;margin-bottom:22px}
 .svc span{font:500 13px var(--sans);border-radius:999px;padding:6px 12px;background:var(--ink-3);color:var(--dim)}
 .svc span:first-child{background:var(--blue);color:#fff}
+.svc span.no{text-decoration:line-through;opacity:.6}
 
 /* connect */
 .connect .wrap{display:grid;grid-template-columns:.8fr 1.2fr;gap:64px;align-items:start}

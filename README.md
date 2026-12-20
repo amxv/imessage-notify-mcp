@@ -4,7 +4,7 @@ A remote MCP server with one tool, **Send iMessage** (`send_imessage`), that tex
 
 - The recipient (you) and the Linq token come from server environment variables. The tool takes only `text`, so no agent can message anyone else.
 - `text` must be 1 to 10,000 characters, Linq's limit for a text part. Linq counts UTF-16 code units, so some emoji count as 2. Longer or empty text is rejected before anything is sent.
-- Linq sends over iMessage when your number supports it and falls back to RCS or SMS otherwise; the tool result says which service was used.
+- Messages go over iMessage only: the server sets Linq's `preferred_service` to `iMessage`, so a message that can't go over iMessage fails (and the agent is told) instead of arriving as SMS. Without it, Linq sent this chat's texts over SMS.
 - The server is protected by keymaster OAuth. The URL carries no secret: assistants connect to the plain URL and you approve them with your passkey.
 
 Production: the landing page and docs are at `https://imessage-mcp.ashray.xyz` and the MCP endpoint is `https://imessage-mcp.ashray.xyz/mcp`, all from the Vercel project `imessage-notify-mcp` in the `zue` team.

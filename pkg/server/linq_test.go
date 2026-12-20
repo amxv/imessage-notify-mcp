@@ -114,7 +114,8 @@ func TestSendIMessageSendsToConfiguredRecipient(t *testing.T) {
 	to, _ := fake.last["to"].([]any)
 	parts := fake.last["message"].(map[string]any)["parts"].([]any)
 	part := parts[0].(map[string]any)
-	if len(to) != 1 || to[0] != testRecipient || len(parts) != 1 || part["type"] != "text" || part["value"] != "Build finished ✅" {
+	service := fake.last["message"].(map[string]any)["preferred_service"]
+	if len(to) != 1 || to[0] != testRecipient || len(parts) != 1 || part["type"] != "text" || part["value"] != "Build finished ✅" || service != "iMessage" {
 		t.Fatalf("unexpected Linq body: %v", fake.last)
 	}
 }
@@ -128,6 +129,16 @@ func TestSendIMessageReportsSettledService(t *testing.T) {
 	want := "Sent to the user over SMS (Linq message m1, status sent). Linq sent it over SMS instead of iMessage; tell the user."
 	if result.IsError || result.Content[0].Text != want || fake.reads.Load() != 2 {
 		t.Fatalf("expected the settled SMS service after two reads (%d): %s", fake.reads.Load(), raw)
+	}
+}
+
+func TestSendIMessageReportsFailedDelivery(t *testing.T) {
+	testIssuer(t)
+	fake := newFakeLinq(t)
+	fake.readBody = `{"id":"m1","service":"iMessage","delivery_status":"failed"}`
+	result, raw := callSend(t, map[string]any{"text": "hi"})
+	if !result.IsError || !strings.Contains(raw, "could not deliver the message over iMessage") {
+		t.Fatalf("expected a delivery failure: %s", raw)
 	}
 }
 

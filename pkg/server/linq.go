@@ -79,6 +79,11 @@ func sendText(ctx context.Context, config linqConfig, text string) (sentMessage,
 		"to": []string{config.recipient},
 		"message": map[string]any{
 			"parts": []map[string]string{{"type": "text", "value": text}},
+			// iMessage only. Without it Linq auto-selects the service and
+			// sent this chat's texts over SMS even though the recipient has
+			// iMessage. Linq marks the field deprecated, but it is the only
+			// way to rule out SMS/RCS: the send fails instead of downgrading.
+			"preferred_service": "iMessage",
 		},
 	})
 	if err != nil {
@@ -116,6 +121,9 @@ func sendText(ctx context.Context, config linqConfig, text string) (sentMessage,
 		sent.Service = out.Service
 	}
 	settle(ctx, config, &sent)
+	if sent.Status == "failed" {
+		return sentMessage{}, fmt.Errorf("Linq could not deliver the message over iMessage (message %s failed); nothing was sent by SMS", sent.MessageID)
+	}
 	return sent, nil
 }
 

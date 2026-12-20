@@ -34,7 +34,7 @@ Requests need a keymaster access token whose audience is `MCP_RESOURCE_URL` issu
 
 `send_imessage` accepts only `text`. Its schema advertises Linq's 10,000 character limit, and `pkg/server/linq.go` checks the same limit in UTF-16 code units (how Linq counts) before calling Linq. The recipient and token come from `IMESSAGE_RECIPIENT` and `LINQ_API_KEY`, so an agent can only ever text the owner.
 
-The server uses `POST /v3/messages` without a `from` number: Linq picks the sending line and reuses the existing chat with the recipient. Linq prefers iMessage and falls back to RCS or SMS; the tool result reports the service used. Linq errors (rate limits, bad tokens) come back as tool errors with Linq's code, message and trace ID, never the token.
+The server uses `POST /v3/messages` without a `from` number: Linq picks the sending line and reuses the existing chat with the recipient. Each send sets `preferred_service: "iMessage"`. Linq marks that field deprecated, but it is the only way to forbid a downgrade: without it, Linq auto-selected SMS for this chat even though the recipient has iMessage. A message that can't go over iMessage fails, and the tool reports the failure instead of claiming success. After sending, the tool re-reads the message for a few seconds so it reports the settled service and delivery status. Linq errors (rate limits, bad tokens) come back as tool errors with Linq's code, message and trace ID, never the token.
 
 **Important for Vercel:** Go Functions compile under a generated handler package. Import application code from a public Go package such as `pkg/server`, not directly from a Go `internal/` package. The generated handler can't satisfy Go's internal-import restriction, even though a local Go build can.
 

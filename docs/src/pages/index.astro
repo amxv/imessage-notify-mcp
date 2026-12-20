@@ -92,9 +92,9 @@ import { primaryNav, siteConfig } from "../data/docs";
         <p>No API key hides in the link. Each assistant signs in through keymaster and you approve it once with your passkey.</p>
       </article>
       <article class="card big">
-        <div class="svc"><span>iMessage</span><span>RCS</span><span>SMS</span></div>
-        <h3>Real messages, from a real line</h3>
-        <p>Delivery runs through Linq, which sends over iMessage whenever your phone can take it and falls back to RCS or SMS when it can't. The agent hears back which one was used.</p>
+        <div class="svc"><span>iMessage</span><span class="no">SMS</span><span class="no">RCS</span></div>
+        <h3>Blue bubbles only</h3>
+        <p>Delivery runs through Linq, over iMessage only. A message is never downgraded to SMS: if iMessage can't reach you, the agent hears that it failed.</p>
       </article>
     </div>
   </div>
