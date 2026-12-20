@@ -1,5 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "cd docs && npx --yes bun@1.4.0 install --frozen-lockfile",
+  "buildCommand": "cd docs && npx --yes bun@1.4.0 run build",
+  "outputDirectory": "docs/dist",
   "functions": {
     "api/*.go": {
       "maxDuration": 60

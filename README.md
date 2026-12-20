@@ -7,7 +7,7 @@ A remote MCP server with one tool, **Send iMessage** (`send_imessage`), that tex
 - Linq sends over iMessage when your number supports it and falls back to RCS or SMS otherwise; the tool result says which service was used.
 - The server is protected by keymaster OAuth. The URL carries no secret: assistants connect to the plain URL and you approve them with your passkey.
 
-Production URL: `https://imessage-mcp.ashray.xyz/mcp` (Vercel project `imessage-notify-mcp` in the `zue` team).
+Production: the landing page and docs are at `https://imessage-mcp.ashray.xyz` and the MCP endpoint is `https://imessage-mcp.ashray.xyz/mcp`, all from the Vercel project `imessage-notify-mcp` in the `zue` team.
 
 ## Setup
 
@@ -40,7 +40,7 @@ Without the keymaster settings every request gets 503. Without the Linq settings
 
 ### 3. Deploy
 
-Pushes to `main` deploy production through Vercel's Git integration; `vercel --prod --yes` deploys from a checkout. The domain `imessage-mcp.ashray.xyz` is a DNS-only Cloudflare CNAME to Vercel. Check a deployment with:
+Pushes to `main` deploy production through Vercel's Git integration; `vercel --prod --yes` deploys from a checkout. One deployment builds the Astro site in `docs/` (served at `/` and `/docs`) and the Go Function (served at `/mcp`). The domain `imessage-mcp.ashray.xyz` is a DNS-only Cloudflare CNAME to Vercel. Check a deployment with:
 
 ```sh
 go install github.com/amxv/keymaster/cmd/keymaster@latest
@@ -71,6 +71,6 @@ make docs-build
 - `pkg/server/tools.go` defines `send_imessage`; `pkg/server/linq.go` validates text and calls `POST /v3/messages`.
 - Tests run offline: `keymaster.NewTestIssuer` mints tokens and a fake Linq server records what would be sent.
 
-The `docs/` folder holds an optional Astro + ZueDocs site for a separate Vercel project with Root Directory `docs`.
+- `docs/` is the Astro + ZueDocs site: the landing page is `docs/src/pages/index.astro` and the articles are in `docs/src/content/docs/`.
 
 Licensed under Apache-2.0.

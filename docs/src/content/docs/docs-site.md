@@ -1,18 +1,20 @@
 ---
 title: Documentation site
-description: Work on the bundled Astro/ZueDocs site.
+description: Work on the Astro/ZueDocs site that serves the landing page and docs.
 order: 4
 category: Operations
-summary: Docs navigation, Markdown content, and site deployment.
+summary: Landing page, docs content and navigation.
 ---
 
-The ZueDocs application is self-contained in `docs/`. It can be built or deployed without installing or publishing a CLI.
+The site lives in `docs/` and is built by the same Vercel project as the MCP Function (see Deployment).
 
 ```bash
 make docs-install
 make docs-dev
 ```
 
-Write articles in `docs/src/content/docs/`, update branding/navigation in `docs/src/data/docs.ts`, and customize the landing page in `docs/src/pages/index.astro`. Run `make docs-check` then `make docs-build` **sequentially** before merging changes.
+- `docs/src/pages/index.astro` is the landing page. It has its own look (styles in `docs/src/styles/landing.css`) and does not use the ZueDocs layout.
+- `docs/src/content/docs/` holds the articles; they use the ZueDocs shell.
+- `docs/src/data/docs.ts` holds the site name, navigation and footer.
 
-Create a separate Vercel project with Root Directory `docs` to serve the static site. Keep the Linq token only in the API project, never in documentation build variables.
+Run `make docs-check` then `make docs-build` **sequentially** before merging changes.

@@ -2,6 +2,7 @@ import { defineConfig } from "astro/config";
 import zuedocs from "zuedocs/astro";
 
 export default defineConfig({
+  site: "https://imessage-mcp.ashray.xyz",
   output: "static",
   integrations: [zuedocs()],
   vite: {
