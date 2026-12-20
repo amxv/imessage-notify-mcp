@@ -33,7 +33,31 @@ func makeServer() *mcp.Server {
 		InputSchema: sendInputSchema(),
 		Annotations: toolAnnotations(),
 	}, sendIMessage)
+	s.AddReceivingMiddleware(logFailedCalls)
 	return s
+}
+
+// logFailedCalls logs every failed tools/call, including arguments the SDK
+// rejects before the tool runs. The logged text is the error shown to the
+// agent; errors never carry credentials (linqError formats only Linq's code,
+// message and trace id).
+func logFailedCalls(next mcp.MethodHandler) mcp.MethodHandler {
+	return func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
+		result, err := next(ctx, method, req)
+		if method != "tools/call" {
+			return result, err
+		}
+		if err != nil {
+			log.Printf("tools/call failed: %v", err)
+		} else if call, ok := result.(*mcp.CallToolResult); ok && call.IsError {
+			for _, content := range call.Content {
+				if text, ok := content.(*mcp.TextContent); ok {
+					log.Printf("tools/call error: %s", text.Text)
+				}
+			}
+		}
+		return result, err
+	}
 }
 
 func sendInputSchema() *jsonschema.Schema {
@@ -73,10 +97,7 @@ func sendIMessage(ctx context.Context, _ *mcp.CallToolRequest, input sendInput) 
 	return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: text}}}, nil, nil
 }
 
-// toolError reports a failed call to the agent and logs it. Errors carry no
-// credentials (linqError formats only Linq's code, message and trace id).
 func toolError(err error) *mcp.CallToolResult {
-	log.Printf("send_imessage: %v", err)
 	return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: err.Error()}}}
 }
 
