@@ -12,4 +12,4 @@
 
 ### Docs deployment
 
-Vercel builds the site with the Go Function on pushes to `main` (root `vercel.json`: Bun 1.4.0 via npx, since the build image's Bun cannot read `bun.lock`; `bun run build`; output `docs/dist`). The Docs GitHub Actions workflow only runs `astro check` when `docs/` changes.
+The Deploy GitHub Actions workflow is the only path to production: on pushes to `main` that touch `api/`, `pkg/`, `go.mod`, `go.sum`, `vercel.json`, `docs/` or the workflow, it runs the Go and Astro checks, then `vercel pull`, `vercel build --prod` and `vercel deploy --prebuilt --prod` with the project-scoped `VERCEL_TOKEN` secret and the `VERCEL_ORG_ID` / `VERCEL_PROJECT_ID` variables. Pull requests run the checks only. Vercel Git deployments are off (`git.deploymentEnabled: false`) and the Git integration is disconnected. The root `vercel.json` installs Bun 1.4.0 through npx because Vercel's bundled Bun cannot read `bun.lock`.

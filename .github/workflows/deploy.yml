@@ -1,0 +1,62 @@
+name: Deploy
+
+# GitHub Actions is the only path to production: Vercel's Git deployments are
+# off (vercel.json). Pull requests run the checks; pushes to main also build on
+# the runner and deploy the prebuilt output (Astro site + Go Function).
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - "api/**"
+      - "pkg/**"
+      - "go.mod"
+      - "go.sum"
+      - "vercel.json"
+      - "docs/**"
+      - ".github/workflows/deploy.yml"
+  pull_request:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.0'
+      - name: Go checks
+        run: make check
+      - name: Docs checks
+        working-directory: docs
+        run: |
+          bun install --frozen-lockfile
+          bun run check
+      - name: Build and deploy production
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          test -n "$VERCEL_TOKEN" && test -n "$VERCEL_ORG_ID" && test -n "$VERCEL_PROJECT_ID"
+          npx --yes vercel@latest pull --yes --environment=production --token "$VERCEL_TOKEN"
+          npx --yes vercel@latest build --prod --token "$VERCEL_TOKEN"
+          url="$(npx --yes vercel@latest deploy --prebuilt --prod --yes --token "$VERCEL_TOKEN")"
+          printf 'Production: %s\n' "$url" >> "$GITHUB_STEP_SUMMARY"

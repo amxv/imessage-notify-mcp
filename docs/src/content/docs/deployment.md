@@ -8,12 +8,18 @@ summary: Vercel, the custom domain, environment variables and Git-triggered depl
 
 ## One project, one domain
 
-The Vercel project `imessage-notify-mcp` deploys the repository root on every push to `main` and serves everything at `https://imessage-mcp.ashray.xyz`:
+The Vercel project `imessage-notify-mcp` serves everything at `https://imessage-mcp.ashray.xyz`:
 
 - `/` and `/docs`: the Astro + ZueDocs site in `docs/`. The root `vercel.json` installs it with Bun, runs `bun run build` and serves `docs/dist` as the static output.
 - `/mcp` and the `/.well-known/oauth-protected-resource` paths: rewrites to the Go Function in `api/mcp.go`.
 
-Keeping both in one project means one domain and one deployment, with no proxying between projects. Preview deployments from other branches stay off.
+Keeping both in one project means one domain and one deployment, with no proxying between projects.
+
+## GitHub Actions deploys
+
+The Deploy workflow (`.github/workflows/deploy.yml`) is the only way production changes. On a push to `main` that touches the server, the site, `vercel.json` or the workflow, it runs the Go and Astro checks, builds on the runner with `vercel build --prod` and uploads the result with `vercel deploy --prebuilt --prod`. Pull requests run the checks only, and pushes that change nothing deployable (a README edit) request no deployment. Vercel's own Git deployments are switched off.
+
+The workflow uses a project-scoped `VERCEL_TOKEN` secret and the `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` repository variables.
 
 ## Environment
 
@@ -36,4 +42,4 @@ make docs-check
 make docs-build
 ```
 
-Run the last two commands serially. The Docs GitHub Actions workflow runs `astro check` when `docs/` changes; Vercel does the real build.
+Run the last two commands serially.

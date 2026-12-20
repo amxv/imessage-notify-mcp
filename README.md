@@ -40,7 +40,7 @@ Without the keymaster settings every request gets 503. Without the Linq settings
 
 ### 3. Deploy
 
-Pushes to `main` deploy production through Vercel's Git integration; `vercel --prod --yes` deploys from a checkout. One deployment builds the Astro site in `docs/` (served at `/` and `/docs`) and the Go Function (served at `/mcp`). The domain `imessage-mcp.ashray.xyz` is a DNS-only Cloudflare CNAME to Vercel. Check a deployment with:
+Pushes to `main` that touch the server or the site deploy production through the Deploy GitHub Actions workflow (Vercel's own Git deployments are off); `vercel --prod --yes` still deploys from a checkout. One deployment builds the Astro site in `docs/` (served at `/` and `/docs`) and the Go Function (served at `/mcp`). The domain `imessage-mcp.ashray.xyz` is a DNS-only Cloudflare CNAME to Vercel. Check a deployment with:
 
 ```sh
 go install github.com/amxv/keymaster/cmd/keymaster@latest
