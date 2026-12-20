@@ -9,8 +9,6 @@ A remote MCP server with one tool, **Send iMessage** (`send_imessage`). Add it t
 - **Replies:** your messages reach your dot, show as Read once it has them, and the typing dots appear while it answers. Swipe replies include the message you're replying to, and the dot can answer in the same thread.
 - **No secret in the URL:** sign-in is [keymaster](https://github.com/amxv/keymaster) OAuth with your passkey.
 
-Once deployed, the site and docs are at `https://your-project.vercel.app` and the MCP endpoint is `https://your-project.vercel.app/mcp`.
-
 ## Connect
 
 Add your MCP endpoint, such as `https://your-project.vercel.app/mcp`, with OAuth and leave the client ID and secret empty. The first time, approve the new server on keymaster with your passkey.
@@ -49,13 +47,11 @@ The [docs](docs/src/content/docs/) cover the architecture and deployment in more
 ## Development
 
 ```sh
-make check                                      # Go tests and vet
-make docs-install && make docs-check && make docs-build
+make check   # Go tests and vet
 ```
 
 - `api/mcp.go`: the Vercel Go Function, which imports `pkg/server`.
 - `pkg/server/tools.go`: the `send_imessage` tool. `linq.go` sends through Linq.
 - `pkg/server/inbound.go`: the Linq webhook that forwards your messages to dm-dot.
-- `docs/`: the Astro + ZueDocs site (landing page and docs).
 
 Licensed under Apache-2.0.
