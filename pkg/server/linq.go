@@ -33,6 +33,8 @@ var settleChecks = []time.Duration{2 * time.Second, 3 * time.Second}
 
 var e164 = regexp.MustCompile(`^\+[1-9][0-9]{6,14}$`)
 
+var messageID = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+
 // linqConfig is the server-side send configuration. The recipient is fixed:
 // tools never choose who receives a message.
 type linqConfig struct {
@@ -74,18 +76,21 @@ type sentMessage struct {
 
 // sendText sends one text message to the configured recipient with
 // POST /v3/messages, which picks the sending line and reuses the existing chat.
-func sendText(ctx context.Context, config linqConfig, text string) (sentMessage, error) {
-	body, err := json.Marshal(map[string]any{
-		"to": []string{config.recipient},
-		"message": map[string]any{
-			"parts": []map[string]string{{"type": "text", "value": text}},
-			// iMessage only. Without it Linq auto-selects the service and
-			// sent this chat's texts over SMS even though the recipient has
-			// iMessage. Linq marks the field deprecated, but it is the only
-			// way to rule out SMS/RCS: the send fails instead of downgrading.
-			"preferred_service": "iMessage",
-		},
-	})
+// A non-empty replyTo (a Linq message id) sends it as a threaded reply, which
+// iMessage shows quoting that message.
+func sendText(ctx context.Context, config linqConfig, text, replyTo string) (sentMessage, error) {
+	message := map[string]any{
+		"parts": []map[string]string{{"type": "text", "value": text}},
+		// iMessage only. Without it Linq auto-selects the service and
+		// sent this chat's texts over SMS even though the recipient has
+		// iMessage. Linq marks the field deprecated, but it is the only
+		// way to rule out SMS/RCS: the send fails instead of downgrading.
+		"preferred_service": "iMessage",
+	}
+	if replyTo != "" {
+		message["reply_to"] = map[string]string{"message_id": replyTo}
+	}
+	body, err := json.Marshal(map[string]any{"to": []string{config.recipient}, "message": message})
 	if err != nil {
 		return sentMessage{}, err
 	}
@@ -140,23 +145,8 @@ func settle(ctx context.Context, config linqConfig, sent *sentMessage) {
 			return
 		case <-time.After(wait):
 		}
-		req, err := http.NewRequestWithContext(ctx, http.MethodGet, linqBaseURL+"/v3/messages/"+url.PathEscape(sent.MessageID), nil)
+		msg, err := getMessage(ctx, config, sent.MessageID)
 		if err != nil {
-			return
-		}
-		req.Header.Set("Authorization", "Bearer "+config.apiKey)
-		req.Header.Set("Accept", "application/json")
-		resp, err := linqHTTP.Do(req)
-		if err != nil {
-			return
-		}
-		var msg struct {
-			Service        string `json:"service"`
-			DeliveryStatus string `json:"delivery_status"`
-		}
-		ok := resp.StatusCode == http.StatusOK && json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&msg) == nil
-		resp.Body.Close()
-		if !ok {
 			return
 		}
 		if msg.Service != "" {
@@ -167,6 +157,48 @@ func settle(ctx context.Context, config linqConfig, sent *sentMessage) {
 			return
 		}
 	}
+}
+
+// linqMessage is the part of a Linq message (GET /v3/messages/{id}) the server reads.
+type linqMessage struct {
+	ID             string     `json:"id"`
+	Service        string     `json:"service"`
+	DeliveryStatus string     `json:"delivery_status"`
+	IsFromMe       bool       `json:"is_from_me"`
+	Parts          []linqPart `json:"parts"`
+}
+
+// linqPart is one part of a message: text, media or a link.
+type linqPart struct {
+	Type     string `json:"type"`
+	Value    string `json:"value"`
+	Filename string `json:"filename"`
+	MimeType string `json:"mime_type"`
+	URL      string `json:"url"`
+}
+
+// getMessage reads one message with GET /v3/messages/{id}.
+func getMessage(ctx context.Context, config linqConfig, id string) (linqMessage, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, linqBaseURL+"/v3/messages/"+url.PathEscape(id), nil)
+	if err != nil {
+		return linqMessage{}, err
+	}
+	req.Header.Set("Authorization", "Bearer "+config.apiKey)
+	req.Header.Set("Accept", "application/json")
+	resp, err := linqHTTP.Do(req)
+	if err != nil {
+		return linqMessage{}, fmt.Errorf("could not reach Linq: %w", err)
+	}
+	defer resp.Body.Close()
+	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if resp.StatusCode != http.StatusOK {
+		return linqMessage{}, linqError(resp, raw)
+	}
+	var msg linqMessage
+	if err := json.Unmarshal(raw, &msg); err != nil {
+		return linqMessage{}, fmt.Errorf("unreadable Linq message: %w", err)
+	}
+	return msg, nil
 }
 
 // linqError turns a Linq error response into a message safe to show the agent.

@@ -70,6 +70,12 @@ func Handler() http.Handler {
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("X-Robots-Tag", "noindex")
+		// Linq webhooks are authenticated by their signature, not keymaster.
+		// Vercel rewrites /linq/webhook to this function with a marker.
+		if r.URL.Query().Get("route") == "linq-webhook" || r.URL.Path == "/linq/webhook" {
+			linqWebhook(w, r)
+			return
+		}
 		protected(w, r, transport)
 	})
 }

@@ -234,3 +234,27 @@ func TestSendIMessageSurfacesLinqErrorsWithoutTheKey(t *testing.T) {
 		t.Fatal("the Linq API key leaked into the tool result")
 	}
 }
+
+func TestSendIMessageRepliesInThread(t *testing.T) {
+	testIssuer(t)
+	fake := newFakeLinq(t)
+	id := "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+	if result, raw := callSend(t, map[string]any{"text": "On it", "reply_to": id}); result.IsError {
+		t.Fatalf("unexpected error: %s", raw)
+	}
+	reply, _ := fake.last["message"].(map[string]any)["reply_to"].(map[string]any)
+	if reply["message_id"] != id {
+		t.Fatalf("reply_to not sent: %v", fake.last)
+	}
+}
+
+func TestSendIMessageRejectsBadReplyTo(t *testing.T) {
+	testIssuer(t)
+	fake := newFakeLinq(t)
+	if result, _ := callSend(t, map[string]any{"text": "On it", "reply_to": "not-an-id"}); !result.IsError {
+		t.Fatal("expected an error for a malformed reply_to")
+	}
+	if fake.calls.Load() != 0 {
+		t.Fatal("sent despite a malformed reply_to")
+	}
+}

@@ -14,6 +14,10 @@
       "destination": "/api/mcp"
     },
     {
+      "source": "/linq/webhook",
+      "destination": "/api/mcp?route=linq-webhook"
+    },
+    {
       "source": "/.well-known/oauth-protected-resource",
       "destination": "/api/mcp?keymaster=metadata"
     },

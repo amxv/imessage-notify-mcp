@@ -23,7 +23,7 @@ The workflow uses a project-scoped `VERCEL_TOKEN` secret and the `VERCEL_ORG_ID`
 
 ## Environment
 
-Production needs **`KEYMASTER_URL`**, **`MCP_RESOURCE_URL`**, **`LINQ_API_KEY`** and **`IMESSAGE_RECIPIENT`**; environment changes apply on the next deployment. The static site reads none of them. Nothing is registered in keymaster: the first time you connect a client, keymaster marks the server **New server** and approving adds it. `MCP_RESOURCE_URL` is the exact URL you give clients:
+Production needs **`KEYMASTER_URL`**, **`MCP_RESOURCE_URL`**, **`LINQ_API_KEY`** and **`IMESSAGE_RECIPIENT`**, plus **`LINQ_WEBHOOK_SECRET`**, **`DM_DOT_API_URL`** and **`DM_DOT_REST_API_KEY`** for forwarding replies to the dot; environment changes apply on the next deployment. The static site reads none of them. Nothing is registered in keymaster: the first time you connect a client, keymaster marks the server **New server** and approving adds it. `MCP_RESOURCE_URL` is the exact URL you give clients:
 
 ```text
 https://imessage-mcp.ashray.xyz/mcp

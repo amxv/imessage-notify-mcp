@@ -32,9 +32,27 @@ Requests need a keymaster access token whose audience is `MCP_RESOURCE_URL` issu
 
 ## Sending
 
-`send_imessage` accepts only `text`. Its schema advertises Linq's 10,000 character limit, and `pkg/server/linq.go` checks the same limit in UTF-16 code units (how Linq counts) before calling Linq. The recipient and token come from `IMESSAGE_RECIPIENT` and `LINQ_API_KEY`, so an agent can only ever text the owner.
+`send_imessage` accepts `text` and an optional `reply_to`. Its schema advertises Linq's 10,000 character limit, and `pkg/server/linq.go` checks the same limit in UTF-16 code units (how Linq counts) before calling Linq. The recipient and token come from `IMESSAGE_RECIPIENT` and `LINQ_API_KEY`, so an agent can only ever text the owner.
 
 The server uses `POST /v3/messages` without a `from` number: Linq picks the sending line and reuses the existing chat with the recipient. Each send sets `preferred_service: "iMessage"`. Linq marks that field deprecated, but it is the only way to forbid a downgrade: without it, Linq auto-selected SMS for this chat even though the recipient has iMessage. A message that can't go over iMessage fails, and the tool reports the failure instead of claiming success. After sending, the tool re-reads the message for a few seconds so it reports the settled service and delivery status. Linq errors (rate limits, bad tokens) come back as tool errors with Linq's code, message and trace ID, never the token.
+
+With `reply_to` (a Linq message id) the send carries `message.reply_to`, so iMessage shows it as a threaded reply quoting that message. The id must be a UUID; Linq refuses ids from another chat.
+
+## Replies to the dot
+
+```text
+You text the Linq line (or swipe-reply to a message)
+       │
+       ▼ POST /linq/webhook  (Standard Webhooks signature)
+Vercel Go Function        api/mcp.go → pkg/server/inbound.go
+       │  GET /v3/messages/{reply_to}  for a swipe reply's quoted text
+       ▼ POST /v1/messages  (Authorization: Bearer DM_DOT_REST_API_KEY)
+dm-dot → your ChatGPT dot (message.created event)
+```
+
+A Linq webhook subscription for `message.received` on the line posts to `/linq/webhook`, which Vercel rewrites to the same Go Function; the route bypasses keymaster and is authenticated by the signature instead. `pkg/server/inbound.go` checks the HMAC against `LINQ_WEBHOOK_SECRET` and rejects timestamps more than five minutes off. It forwards only direct, inbound messages whose sender is `IMESSAGE_RECIPIENT`, since anyone can text the line.
+
+The dot receives the text (attachments as labelled links), the quoted part of the message a swipe reply points at, and the Linq id to pass as `reply_to` to answer in the thread. A dm-dot failure returns 502 so Linq retries for up to an hour; a missing setting returns 503. Linq delivers at least once and dm-dot has no idempotency key, so a retry after a slow but successful forward can reach the dot twice.
 
 **Important for Vercel:** Go Functions compile under a generated handler package. Import application code from a public Go package such as `pkg/server`, not directly from a Go `internal/` package. The generated handler can't satisfy Go's internal-import restriction, even though a local Go build can.
 

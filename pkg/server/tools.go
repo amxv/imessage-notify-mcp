@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/google/jsonschema-go/jsonschema"
@@ -9,7 +10,8 @@ import (
 )
 
 type sendInput struct {
-	Text string `json:"text" jsonschema:"The message to text the owner. Plain text; Markdown is not rendered."`
+	Text    string `json:"text" jsonschema:"The message to text the owner. Plain text; Markdown is not rendered."`
+	ReplyTo string `json:"reply_to,omitempty" jsonschema:"Optional Linq message id to answer as a threaded (swipe) reply, which iMessage shows quoting that message. Use the id given with a message the user sent."`
 }
 
 func makeServer() *mcp.Server {
@@ -25,7 +27,8 @@ func makeServer() *mcp.Server {
 		Title: "Send iMessage",
 		Description: fmt.Sprintf("Text the owner of this server (the user) on iMessage. Use it whenever the user asks you to "+
 			"text, message or notify them on iMessage or their phone. The recipient is fixed by the server, so only "+
-			"provide the message text: 1 to %d characters (emoji may count as 2).", maxTextLength),
+			"provide the message text: 1 to %d characters (emoji may count as 2). To answer a message the user sent, "+
+			"pass its Linq message id as reply_to so the answer appears as a reply quoting it.", maxTextLength),
 		InputSchema: sendInputSchema(),
 		Annotations: toolAnnotations(),
 	}, sendIMessage)
@@ -47,11 +50,14 @@ func sendIMessage(ctx context.Context, _ *mcp.CallToolRequest, input sendInput) 
 	if err := validateText(input.Text); err != nil {
 		return toolError(err), nil, nil
 	}
+	if input.ReplyTo != "" && !messageID.MatchString(input.ReplyTo) {
+		return toolError(errors.New("reply_to must be a Linq message id (a UUID)")), nil, nil
+	}
 	config, err := linqConfigFromEnv()
 	if err != nil {
 		return toolError(err), nil, nil
 	}
-	sent, err := sendText(ctx, config, input.Text)
+	sent, err := sendText(ctx, config, input.Text, input.ReplyTo)
 	if err != nil {
 		return toolError(err), nil, nil
 	}
