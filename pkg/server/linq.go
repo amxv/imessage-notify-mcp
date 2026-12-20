@@ -201,13 +201,15 @@ func getMessage(ctx context.Context, config linqConfig, id string) (linqMessage,
 	return msg, nil
 }
 
-// markChatRead marks every message in the chat read (POST /v3/chats/{id}/read),
-// which shows the sender a read receipt on iMessage.
-func markChatRead(ctx context.Context, config linqConfig, chatID string) error {
+// chatAction posts a chat-level signal: "read" (POST /v3/chats/{id}/read)
+// marks every message read, which shows the sender a read receipt; "typing"
+// (POST /v3/chats/{id}/typing) shows the typing indicator for about 90
+// seconds or until the next message is sent.
+func chatAction(ctx context.Context, config linqConfig, chatID, action string) error {
 	if chatID == "" {
 		return errors.New("no chat id")
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, linqBaseURL+"/v3/chats/"+url.PathEscape(chatID)+"/read", nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, linqBaseURL+"/v3/chats/"+url.PathEscape(chatID)+"/"+action, nil)
 	if err != nil {
 		return err
 	}

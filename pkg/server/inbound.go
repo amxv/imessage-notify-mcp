@@ -134,10 +134,13 @@ func linqWebhook(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "could not reach the dot", http.StatusBadGateway)
 		return
 	}
-	// The dot has it: show the user a read receipt. A failure here is only
-	// cosmetic, so it is logged and the webhook still succeeds.
-	if err := markChatRead(r.Context(), config.linq, event.Data.Chat.ID); err != nil {
-		log.Printf("linq webhook: marking chat read: %v", err)
+	// The dot has it: show the user a read receipt, then the typing indicator
+	// while the dot works on an answer (sending the answer clears it). Both are
+	// cosmetic, so failures are logged and the webhook still succeeds.
+	for _, action := range []string{"read", "typing"} {
+		if err := chatAction(r.Context(), config.linq, event.Data.Chat.ID, action); err != nil {
+			log.Printf("linq webhook: chat %s: %v", action, err)
+		}
 	}
 	w.WriteHeader(http.StatusNoContent)
 }

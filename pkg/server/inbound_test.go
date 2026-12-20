@@ -94,8 +94,8 @@ func TestWebhookForwardsOwnerMessageToDot(t *testing.T) {
 		t.Fatalf("expected one forward, got %d %v: %s", got.Code, dot.messages, got.Body.String())
 	}
 	msg := dot.messages[0]
-	if len(linq.marked) != 1 || linq.marked[0] != "chat-1" {
-		t.Fatalf("expected the chat marked read after forwarding, got %v", linq.marked)
+	if strings.Join(linq.marked, ",") != "chat-1/read,chat-1/typing" {
+		t.Fatalf("expected read then typing after forwarding, got %v", linq.marked)
 	}
 	if !strings.Contains(msg, "On my way") || !strings.Contains(msg, `set reply_to to "11111111-2222-3333-4444-555555555555"`) || strings.Contains(msg, "swipe reply") {
 		t.Fatalf("unexpected dot message: %s", msg)
