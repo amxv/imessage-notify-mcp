@@ -9,13 +9,13 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..500,0..100;1,9..144,300..500,0..100&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{
   --ink:#0b0f1a; --ink-2:#121828; --ink-3:#1a2236;
   --paper:#f4efe6; --mute:#9aa3b8; --dim:#6b7489; --line:rgba(244,239,230,.1);
   --blue:#0a84ff; --blue-soft:#5eb0ff; --dusk-1:#ff8a5b; --dusk-2:#e2557a; --dusk-3:#6a4bd8;
-  --serif:"Instrument Serif",ui-serif,Georgia,serif;
+  --serif:"Fraunces",ui-serif,Georgia,serif;
   --sans:"Bricolage Grotesque",ui-sans-serif,sans-serif;
   --mono:"JetBrains Mono",ui-monospace,monospace;
 }
@@ -38,7 +38,7 @@ nav .wrap{display:flex;align-items:center;justify-content:space-between;height:6
 .nav-links a{text-decoration:none;transition:color .2s}
 .nav-links a:hover{color:var(--paper)}
 .btn{display:inline-flex;align-items:center;gap:8px;border:0;cursor:pointer;font:500 15px var(--sans);text-decoration:none;border-radius:999px;padding:10px 18px;transition:transform .2s,background .2s,box-shadow .2s}
-.btn-blue{background:var(--blue);color:#fff;box-shadow:0 8px 30px -8px rgba(10,132,255,.7)}
+.btn-blue{background:var(--blue);color:#fff}
 .btn-blue:hover{transform:translateY(-1px);background:#2492ff}
 
 /* hero */
@@ -50,7 +50,7 @@ nav .wrap{display:flex;align-items:center;justify-content:space-between;height:6
 .eyebrow{display:inline-flex;align-items:center;gap:10px;font:500 13px var(--mono);letter-spacing:.02em;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:6px 14px 6px 10px}
 .eyebrow i{width:8px;height:8px;border-radius:50%;background:#34c759;box-shadow:0 0 0 4px rgba(52,199,89,.18);animation:pulse 2.4s infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 7px rgba(52,199,89,0)}}
-h1{font:400 clamp(56px,8vw,112px)/.92 var(--serif);letter-spacing:-.025em;margin:28px 0 28px}
+h1{font:350 clamp(50px,6.6vw,92px)/.98 var(--serif);font-variation-settings:"opsz" 144,"SOFT" 50;letter-spacing:-.03em;margin:28px 0 28px}
 h1 em{font-style:italic;background:linear-gradient(100deg,var(--dusk-1),var(--dusk-2) 55%,var(--blue-soft));-webkit-background-clip:text;background-clip:text;color:transparent;padding-right:.08em}
 .lede{font-size:20px;line-height:1.55;color:#cfd3dd;max-width:30ch}
 .lede strong{color:var(--paper);font-weight:500}
@@ -96,7 +96,7 @@ h1 em{font-style:italic;background:linear-gradient(100deg,var(--dusk-1),var(--du
 /* sections */
 section{position:relative;padding:120px 0}
 .kicker{font:500 13px var(--mono);color:var(--blue-soft);letter-spacing:.04em;text-transform:lowercase}
-h2{font:400 clamp(40px,5.2vw,68px)/1 var(--serif);letter-spacing:-.02em;margin-top:16px;max-width:16ch}
+h2{font:350 clamp(36px,4.6vw,60px)/1.04 var(--serif);font-variation-settings:"opsz" 144,"SOFT" 50;letter-spacing:-.025em;margin-top:16px;max-width:16ch}
 h2 em{font-style:italic;color:var(--dusk-1)}
 .sub{color:var(--mute);font-size:18px;max-width:52ch;margin-top:18px}
 
@@ -126,7 +126,7 @@ h2 em{font-style:italic;color:var(--dusk-1)}
 .card h3{font:500 22px var(--sans);letter-spacing:-.01em;margin-bottom:10px}
 .card p{color:var(--mute);font-size:16px}
 .card.big{grid-column:span 7}.card.small{grid-column:span 5}
-.figure{font:400 clamp(80px,10vw,132px)/.85 var(--serif);letter-spacing:-.04em;margin-bottom:18px}
+.figure{font:300 clamp(72px,9vw,120px)/.9 var(--serif);font-variation-settings:"opsz" 144,"SOFT" 50;letter-spacing:-.04em;margin-bottom:18px}
 .figure em{font-style:italic;color:var(--blue-soft)}
 .meter{margin-top:22px;height:6px;border-radius:3px;background:var(--ink-3);overflow:hidden}
 .meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--dusk-2));border-radius:3px;transition:width 1.8s cubic-bezier(.2,.8,.2,1) .3s}
@@ -186,7 +186,7 @@ footer em{font-family:var(--serif);font-size:1.25em;color:var(--mute)}
   .lock .time{font-size:80px}
   .tag{display:none}
   .url code{font-size:12.5px}
-  h1{font-size:clamp(48px,14vw,64px)}
+  h1{font-size:clamp(44px,12.5vw,58px)}
   .panel{padding:4px 20px}
 }
 @media (prefers-reduced-motion:reduce){
