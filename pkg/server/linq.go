@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"regexp"
 	"strings"
@@ -24,6 +25,11 @@ const maxTextLength = 10000
 var linqBaseURL = "https://api.linqapp.com/api/partner"
 
 var linqHTTP = &http.Client{Timeout: 30 * time.Second}
+
+// settleChecks are the delays before re-reading a sent message. Linq reports
+// the transport known at send time and can revise it shortly after (notably
+// iMessage to SMS), so the tool reports the service from a later read.
+var settleChecks = []time.Duration{2 * time.Second, 3 * time.Second}
 
 var e164 = regexp.MustCompile(`^\+[1-9][0-9]{6,14}$`)
 
@@ -63,6 +69,7 @@ func validateText(text string) error {
 type sentMessage struct {
 	MessageID string
 	Service   string
+	Status    string // delivery_status from the last read, if any
 }
 
 // sendText sends one text message to the configured recipient with
@@ -104,11 +111,54 @@ func sendText(ctx context.Context, config linqConfig, text string) (sentMessage,
 	if err := json.Unmarshal(raw, &out); err != nil {
 		return sentMessage{}, fmt.Errorf("Linq accepted the message but returned an unreadable response: %w", err)
 	}
-	service := out.Message.Service
-	if service == "" {
-		service = out.Service
+	sent := sentMessage{MessageID: out.Message.ID, Service: out.Message.Service}
+	if sent.Service == "" {
+		sent.Service = out.Service
 	}
-	return sentMessage{MessageID: out.Message.ID, Service: service}, nil
+	settle(ctx, config, &sent)
+	return sent, nil
+}
+
+// settle re-reads the message with GET /v3/messages/{id} so the reported
+// service is the settled one. It stops early once the message is delivered and
+// keeps the send-time service if a read fails.
+func settle(ctx context.Context, config linqConfig, sent *sentMessage) {
+	if sent.MessageID == "" {
+		return
+	}
+	for _, wait := range settleChecks {
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(wait):
+		}
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, linqBaseURL+"/v3/messages/"+url.PathEscape(sent.MessageID), nil)
+		if err != nil {
+			return
+		}
+		req.Header.Set("Authorization", "Bearer "+config.apiKey)
+		req.Header.Set("Accept", "application/json")
+		resp, err := linqHTTP.Do(req)
+		if err != nil {
+			return
+		}
+		var msg struct {
+			Service        string `json:"service"`
+			DeliveryStatus string `json:"delivery_status"`
+		}
+		ok := resp.StatusCode == http.StatusOK && json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&msg) == nil
+		resp.Body.Close()
+		if !ok {
+			return
+		}
+		if msg.Service != "" {
+			sent.Service = msg.Service
+		}
+		sent.Status = msg.DeliveryStatus
+		if msg.DeliveryStatus == "delivered" || msg.DeliveryStatus == "read" {
+			return
+		}
+	}
 }
 
 // linqError turns a Linq error response into a message safe to show the agent.

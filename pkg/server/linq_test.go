@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 const (
@@ -17,17 +18,31 @@ const (
 
 // fakeLinq stands in for the Linq Partner API and records what it was sent.
 type fakeLinq struct {
-	calls  atomic.Int32
-	last   map[string]any
-	status int
-	body   string
-	header map[string]string
+	calls    atomic.Int32
+	reads    atomic.Int32
+	readBody string
+	last     map[string]any
+	status   int
+	body     string
+	header   map[string]string
 }
 
 func newFakeLinq(t *testing.T) *fakeLinq {
 	t.Helper()
 	fake := &fakeLinq{status: http.StatusAccepted, body: `{"chat_id":"c1","service":"iMessage","message":{"id":"m1","service":"iMessage"}}`}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet && strings.HasPrefix(r.URL.Path, "/v3/messages/") {
+			fake.reads.Add(1)
+			if r.Header.Get("Authorization") != "Bearer "+testLinqKey {
+				t.Errorf("unexpected auth on message read")
+			}
+			if fake.readBody == "" {
+				w.WriteHeader(http.StatusNotFound)
+				return
+			}
+			_, _ = io.WriteString(w, fake.readBody)
+			return
+		}
 		fake.calls.Add(1)
 		if r.Method != http.MethodPost || r.URL.Path != "/v3/messages" || r.Header.Get("Authorization") != "Bearer "+testLinqKey {
 			t.Errorf("unexpected Linq request %s %s auth=%q", r.Method, r.URL.Path, r.Header.Get("Authorization"))
@@ -43,9 +58,9 @@ func newFakeLinq(t *testing.T) *fakeLinq {
 		w.WriteHeader(fake.status)
 		_, _ = io.WriteString(w, fake.body)
 	}))
-	previous := linqBaseURL
-	linqBaseURL = server.URL
-	t.Cleanup(func() { server.Close(); linqBaseURL = previous })
+	previous, previousChecks := linqBaseURL, settleChecks
+	linqBaseURL, settleChecks = server.URL, []time.Duration{time.Millisecond, time.Millisecond}
+	t.Cleanup(func() { server.Close(); linqBaseURL, settleChecks = previous, previousChecks })
 	t.Setenv("LINQ_API_KEY", testLinqKey)
 	t.Setenv("IMESSAGE_RECIPIENT", testRecipient)
 	return fake
@@ -104,13 +119,34 @@ func TestSendIMessageSendsToConfiguredRecipient(t *testing.T) {
 	}
 }
 
-func TestSendIMessageReportsFallbackService(t *testing.T) {
+func TestSendIMessageReportsSettledService(t *testing.T) {
 	testIssuer(t)
 	fake := newFakeLinq(t)
-	fake.body = `{"chat_id":"c1","service":"SMS","message":{"id":"m2","service":"SMS"}}`
+	// Linq answers the send with iMessage, then revises the message to SMS.
+	fake.readBody = `{"id":"m1","service":"SMS","delivery_status":"sent"}`
 	result, raw := callSend(t, map[string]any{"text": "hi"})
-	if result.IsError || !strings.Contains(raw, "fell back to SMS") {
-		t.Fatalf("expected an SMS fallback note: %s", raw)
+	want := "Sent to the user over SMS (Linq message m1, status sent). Linq sent it over SMS instead of iMessage; tell the user."
+	if result.IsError || result.Content[0].Text != want || fake.reads.Load() != 2 {
+		t.Fatalf("expected the settled SMS service after two reads (%d): %s", fake.reads.Load(), raw)
+	}
+}
+
+func TestSendIMessageStopsReadingOnceDelivered(t *testing.T) {
+	testIssuer(t)
+	fake := newFakeLinq(t)
+	fake.readBody = `{"id":"m1","service":"iMessage","delivery_status":"delivered"}`
+	result, raw := callSend(t, map[string]any{"text": "hi"})
+	if result.IsError || result.Content[0].Text != "Sent to the user over iMessage (Linq message m1, status delivered)." || fake.reads.Load() != 1 {
+		t.Fatalf("unexpected result after %d reads: %s", fake.reads.Load(), raw)
+	}
+}
+
+func TestSendIMessageKeepsSendTimeServiceWhenReadFails(t *testing.T) {
+	testIssuer(t)
+	newFakeLinq(t) // message reads return 404
+	result, raw := callSend(t, map[string]any{"text": "hi"})
+	if result.IsError || result.Content[0].Text != "Sent to the user over iMessage (Linq message m1)." {
+		t.Fatalf("unexpected result: %s", raw)
 	}
 }
 

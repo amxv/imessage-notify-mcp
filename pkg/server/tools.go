@@ -55,9 +55,13 @@ func sendIMessage(ctx context.Context, _ *mcp.CallToolRequest, input sendInput) 
 	if err != nil {
 		return toolError(err), nil, nil
 	}
-	text := fmt.Sprintf("Sent to the user over %s (Linq message %s).", sent.Service, sent.MessageID)
+	text := fmt.Sprintf("Sent to the user over %s (Linq message %s", sent.Service, sent.MessageID)
+	if sent.Status != "" {
+		text += ", status " + sent.Status
+	}
+	text += ")."
 	if sent.Service != "" && sent.Service != "iMessage" {
-		text += " The recipient could not get iMessage, so Linq fell back to " + sent.Service + "."
+		text += " Linq sent it over " + sent.Service + " instead of iMessage; tell the user."
 	}
 	return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: text}}}, nil, nil
 }
