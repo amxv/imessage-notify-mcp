@@ -14,10 +14,10 @@ import { primaryNav, siteConfig } from "../data/docs";
     <div>
       <span class="eyebrow"><i></i>Remote MCP server · one tool</span>
       <h1>Tell your agent to text you. <em>It will.</em></h1>
-      <p class="lede">Add one URL to ChatGPT or Claude. Then say <strong>"text me on iMessage when you're done"</strong> and walk away. The message lands on your phone.</p>
-      <div class="url">
-        <code><b>https://</b>imessage-mcp.ashray.xyz/mcp</code>
-        <button class="btn btn-blue" data-copy>Copy</button>
+      <p class="lede">Run your own copy, add it to ChatGPT or Claude, then say <strong>"text me on iMessage when you're done"</strong> and walk away. The message lands on your phone, and you can text back.</p>
+      <div class="cta">
+        <a class="btn btn-blue" href="/docs/quickstart">Read the quickstart</a>
+        <a class="btn btn-ghost" href="https://github.com/amxv/imessage-notify-mcp">View on GitHub</a>
       </div>
       <div class="fine"><span>Passkey sign-in</span><span>No secret in the URL</span><span>Only ever texts you</span></div>
     </div>
@@ -87,7 +87,7 @@ import { primaryNav, siteConfig } from "../data/docs";
         <p>Your number lives in the server's settings, not in the tool. Agents only write the words; they can't pick who reads them.</p>
       </article>
       <article class="card small">
-        <div class="lockline"><svg viewBox="0 0 16 16" fill="none"><rect x="3" y="7" width="10" height="7" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" stroke="currentColor" stroke-width="1.5"/></svg>imessage-mcp.ashray.xyz/mcp</div>
+        <div class="lockline"><svg viewBox="0 0 16 16" fill="none"><rect x="3" y="7" width="10" height="7" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" stroke="currentColor" stroke-width="1.5"/></svg>OAuth · passkey · no key in the URL</div>
         <h3>A plain URL, a passkey</h3>
         <p>No API key hides in the link. Each assistant signs in through keymaster and you approve it once with your passkey.</p>
       </article>
@@ -95,6 +95,17 @@ import { primaryNav, siteConfig } from "../data/docs";
         <div class="svc"><span>iMessage</span><span class="no">SMS</span><span class="no">RCS</span></div>
         <h3>Blue bubbles only</h3>
         <p>Delivery runs through Linq, over iMessage only. A message is never downgraded to SMS: if iMessage can't reach you, the agent hears that it failed.</p>
+      </article>
+      <article class="card wide">
+        <div class="thread">
+          <div class="bubble">Deploy is ready. Ship it?</div>
+          <div class="bubble me"><span class="quote">Deploy is ready. Ship it?</span>Yes, ship it</div>
+          <small>Read · typing…</small>
+        </div>
+        <div>
+          <h3>Text it back</h3>
+          <p>Reply in the same chat and your message goes to your ChatGPT dot through dm-dot. Swipe replies carry the message they quote, the chat shows Read and then typing dots while the dot works, and its answer arrives threaded under yours.</p>
+        </div>
       </article>
     </div>
   </div>
@@ -105,10 +116,9 @@ import { primaryNav, siteConfig } from "../data/docs";
     <div>
       <p class="kicker">// connect</p>
       <h2>Set up once. <em>Ask</em> forever.</h2>
-      <p class="sub">Paste the URL into your assistant, sign in with your passkey, and approve the server on keymaster the first time.</p>
-      <div class="url" style="margin-top:32px">
-        <code><b>https://</b>imessage-mcp.ashray.xyz/mcp</code>
-        <button class="btn btn-blue" data-copy>Copy</button>
+      <p class="sub">Deploy your server from the quickstart, add its <code>/mcp</code> URL to your assistant, and approve it on keymaster with your passkey the first time.</p>
+      <div class="cta">
+        <a class="btn btn-blue" href="/docs/quickstart">Start the quickstart</a>
       </div>
     </div>
     <div>
@@ -120,7 +130,7 @@ import { primaryNav, siteConfig } from "../data/docs";
       <div class="panel" role="tabpanel" id="p-chatgpt" aria-labelledby="t-chatgpt">
         <ol>
           <li><span>Open <b>Plugins → Add (+) → Add custom MCP server</b>.</span></li>
-          <li><span>Paste the URL and choose <b>OAuth</b>. Leave client ID and secret empty.</span></li>
+          <li><span>Paste your server's <code>/mcp</code> URL and choose <b>OAuth</b>. Leave client ID and secret empty.</span></li>
           <li><span>Sign in with your passkey and approve the server on keymaster.</span></li>
           <li><span>Say <b>"text me on iMessage"</b> in any chat.</span></li>
         </ol>
@@ -128,14 +138,14 @@ import { primaryNav, siteConfig } from "../data/docs";
       <div class="panel" role="tabpanel" id="p-claude" aria-labelledby="t-claude" hidden>
         <ol>
           <li><span>Open <b>Customize → Connectors → Add custom connector</b>.</span></li>
-          <li><span>Paste the URL. Leave the OAuth fields empty.</span></li>
+          <li><span>Paste your server's <code>/mcp</code> URL. Leave the OAuth fields empty.</span></li>
           <li><span>Sign in with your passkey and approve the server on keymaster.</span></li>
           <li><span>Set <b>Send iMessage</b> to <b>Always allow</b> so agents text you without stopping to ask.</span></li>
         </ol>
       </div>
       <div class="panel" role="tabpanel" id="p-code" aria-labelledby="t-code" hidden>
         <ol>
-          <li><span>Run <code>claude mcp add --transport http imessage https://imessage-mcp.ashray.xyz/mcp</code></span></li>
+          <li><span>Run <code>claude mcp add --transport http imessage https://YOUR-HOST/mcp</code></span></li>
           <li><span>Open <code>/mcp</code> in Claude Code and sign in with your passkey.</span></li>
           <li><span>Ask it to text you when a long task finishes.</span></li>
         </ol>
@@ -144,24 +154,10 @@ import { primaryNav, siteConfig } from "../data/docs";
   </div>
 </section>
 
-<div class="toast" role="status" aria-live="polite">MCP URL copied</div>
 </div>
 </BaseLayout>
 
 <script>
-const URL_TEXT = "https://imessage-mcp.ashray.xyz/mcp";
-const toast = document.querySelector(".toast") as HTMLElement;
-let timer: number | undefined;
-document.querySelectorAll("[data-copy]").forEach((button) => {
-  button.addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText(URL_TEXT); } catch { return; }
-    toast.classList.add("show");
-    clearTimeout(timer);
-    timer = window.setTimeout(() => toast.classList.remove("show"), 1800);
-  });
-});
-
-
 const tabs = document.querySelectorAll('[role="tab"]');
 tabs.forEach((tab) => tab.addEventListener("click", () => {
   tabs.forEach((t) => {
