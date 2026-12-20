@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-func TestSampleToolAnnotations(t *testing.T) {
+func TestToolAnnotations(t *testing.T) {
 	testIssuer(t)
 	req := authorized(httptest.NewRequest(http.MethodPost, "/mcp", strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}`)))
 	req.Header.Set("Content-Type", "application/json")
@@ -31,8 +31,8 @@ func TestSampleToolAnnotations(t *testing.T) {
 	if err := json.Unmarshal(recorder.Body.Bytes(), &response); err != nil {
 		t.Fatalf("decode tools/list response: %v", err)
 	}
-	if len(response.Result.Tools) != 2 {
-		t.Fatalf("expected two example tools, got %d", len(response.Result.Tools))
+	if len(response.Result.Tools) != 1 || response.Result.Tools[0].Name != "send_imessage" {
+		t.Fatalf("expected only send_imessage, got %+v", response.Result.Tools)
 	}
 	for _, tool := range response.Result.Tools {
 		if string(tool.Annotations["readOnlyHint"]) != "true" {

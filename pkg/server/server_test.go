@@ -45,17 +45,16 @@ func TestMCPRejectsMissingAndInvalidTokens(t *testing.T) {
 	}
 }
 
-func TestMCPStatelessHandshakeAndSampleTools(t *testing.T) {
+func TestMCPStatelessHandshakeAndToolList(t *testing.T) {
 	testIssuer(t)
 	for _, test := range []struct {
 		name     string
 		body     string
 		contains string
 	}{
-		{"initialize", `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}`, `"name":"go-mcp-template"`},
-		{"tools/list", `{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}`, `"name":"echo_text"`},
-		{"echo", `{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"echo_text","arguments":{"text":"hello"}}}`, `"text":"hello"`},
-		{"add", `{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"add_numbers","arguments":{"a":2.5,"b":3}}}`, `"sum":5.5`},
+		{"initialize", `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}`, `"name":"imessage-notify-mcp"`},
+		{"tools/list", `{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}`, `"name":"send_imessage"`},
+		{"text limit", `{"jsonrpc":"2.0","id":3,"method":"tools/list","params":{}}`, `"maxLength":10000`},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			req := authorized(httptest.NewRequest(http.MethodPost, "/mcp", strings.NewReader(test.body)))

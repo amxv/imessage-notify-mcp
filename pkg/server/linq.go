@@ -1,0 +1,139 @@
+package server
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"regexp"
+	"strings"
+	"time"
+	"unicode/utf16"
+)
+
+// maxTextLength is Linq's limit for a text part (TextPart.value maxLength in
+// https://cdn.linqapp.com/openapi/linq-api-v3.yaml). Linq measures text in
+// UTF-16 code units, so most characters count as 1 and some emoji as 2.
+const maxTextLength = 10000
+
+// linqBaseURL is the Linq Partner API root. Tests point it at a fake server.
+var linqBaseURL = "https://api.linqapp.com/api/partner"
+
+var linqHTTP = &http.Client{Timeout: 30 * time.Second}
+
+var e164 = regexp.MustCompile(`^\+[1-9][0-9]{6,14}$`)
+
+// linqConfig is the server-side send configuration. The recipient is fixed:
+// tools never choose who receives a message.
+type linqConfig struct {
+	apiKey    string
+	recipient string
+}
+
+// linqConfigFromEnv reads LINQ_API_KEY and IMESSAGE_RECIPIENT.
+func linqConfigFromEnv() (linqConfig, error) {
+	config := linqConfig{
+		apiKey:    strings.TrimSpace(os.Getenv("LINQ_API_KEY")),
+		recipient: strings.TrimSpace(os.Getenv("IMESSAGE_RECIPIENT")),
+	}
+	if config.apiKey == "" || config.recipient == "" {
+		return linqConfig{}, errors.New("the server is missing LINQ_API_KEY or IMESSAGE_RECIPIENT")
+	}
+	if !e164.MatchString(config.recipient) && !strings.Contains(config.recipient, "@") {
+		return linqConfig{}, errors.New("IMESSAGE_RECIPIENT must be an E.164 phone number such as +14155550123 or an Apple ID email")
+	}
+	return config, nil
+}
+
+// validateText enforces Linq's text rules before anything is sent.
+func validateText(text string) error {
+	if strings.TrimSpace(text) == "" {
+		return errors.New("text is empty")
+	}
+	if n := len(utf16.Encode([]rune(text))); n > maxTextLength {
+		return fmt.Errorf("text is %d characters (UTF-16 code units); Linq allows at most %d", n, maxTextLength)
+	}
+	return nil
+}
+
+type sentMessage struct {
+	MessageID string
+	Service   string
+}
+
+// sendText sends one text message to the configured recipient with
+// POST /v3/messages, which picks the sending line and reuses the existing chat.
+func sendText(ctx context.Context, config linqConfig, text string) (sentMessage, error) {
+	body, err := json.Marshal(map[string]any{
+		"to": []string{config.recipient},
+		"message": map[string]any{
+			"parts": []map[string]string{{"type": "text", "value": text}},
+		},
+	})
+	if err != nil {
+		return sentMessage{}, err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, linqBaseURL+"/v3/messages", bytes.NewReader(body))
+	if err != nil {
+		return sentMessage{}, err
+	}
+	req.Header.Set("Authorization", "Bearer "+config.apiKey)
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json")
+	resp, err := linqHTTP.Do(req)
+	if err != nil {
+		// The URL and error carry no credentials; the key is only in a header.
+		return sentMessage{}, fmt.Errorf("could not reach Linq: %w", err)
+	}
+	defer resp.Body.Close()
+	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+		return sentMessage{}, linqError(resp, raw)
+	}
+	var out struct {
+		Service string `json:"service"`
+		Message struct {
+			ID      string `json:"id"`
+			Service string `json:"service"`
+		} `json:"message"`
+	}
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return sentMessage{}, fmt.Errorf("Linq accepted the message but returned an unreadable response: %w", err)
+	}
+	service := out.Message.Service
+	if service == "" {
+		service = out.Service
+	}
+	return sentMessage{MessageID: out.Message.ID, Service: service}, nil
+}
+
+// linqError turns a Linq error response into a message safe to show the agent.
+func linqError(resp *http.Response, raw []byte) error {
+	var parsed struct {
+		Error struct {
+			Code    any    `json:"code"`
+			Message string `json:"message"`
+		} `json:"error"`
+		TraceID string `json:"trace_id"`
+	}
+	msg := fmt.Sprintf("Linq refused the message (HTTP %d", resp.StatusCode)
+	if json.Unmarshal(raw, &parsed) == nil && parsed.Error.Message != "" {
+		if parsed.Error.Code != nil {
+			msg += fmt.Sprintf(", code %v", parsed.Error.Code)
+		}
+		msg += "): " + parsed.Error.Message
+	} else {
+		msg += ")"
+	}
+	if retry := resp.Header.Get("Retry-After"); retry != "" {
+		msg += "; retry after " + retry + " seconds"
+	}
+	if parsed.TraceID != "" {
+		msg += " (trace " + parsed.TraceID + ")"
+	}
+	return errors.New(msg)
+}

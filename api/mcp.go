@@ -3,7 +3,7 @@ package handler
 import (
 	"net/http"
 
-	"github.com/amxv/go-mcp-template/pkg/server"
+	"github.com/amxv/imessage-notify-mcp/pkg/server"
 )
 
 // Handler exposes a stateless MCP endpoint as a Vercel Go Function.
