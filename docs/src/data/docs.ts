@@ -1,25 +1,25 @@
 export const siteConfig = {
-  name: "Go MCP Template",
-  strapline: "A small Go MCP server for Vercel",
+  name: "imessage-notify-mcp",
+  strapline: "Let agents text you on iMessage",
   description:
-    "A reusable Go MCP server template with stateless Streamable HTTP, keymaster OAuth, sample tools, Vercel deployment and ZueDocs.",
-  repoUrl: "https://github.com/amxv/go-mcp-template",
+    "A remote MCP server with one tool that texts you on iMessage through Linq, protected by keymaster OAuth and hosted on Vercel.",
+  repoUrl: "https://github.com/amxv/imessage-notify-mcp",
   accentColor: "#0369a1",
   accentColorDark: "#38bdf8",
   footerSections: [
     {
-      title: "Go MCP Template",
-      text: "A provider-agnostic Go MCP server with a tiny tool surface and dependable Vercel hosting."
+      title: "imessage-notify-mcp",
+      text: "One MCP tool, Send iMessage, for agents in ChatGPT and Claude."
     },
     {
-      title: "What is included",
-      text: "Two runnable sample tools, stateless MCP HTTP, simple authentication, automated Go checks, and bundled ZueDocs."
+      title: "How it works",
+      text: "Stateless MCP over HTTP on Vercel, keymaster OAuth, and the Linq Partner API for delivery."
     },
     {
       title: "Repository",
       linkPrefix: "Source: ",
-      linkHref: "https://github.com/amxv/go-mcp-template",
-      linkLabel: "github.com/amxv/go-mcp-template"
+      linkHref: "https://github.com/amxv/imessage-notify-mcp",
+      linkLabel: "github.com/amxv/imessage-notify-mcp"
     }
   ]
 } as const;

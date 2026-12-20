@@ -1,19 +1,19 @@
 ---
 title: Deployment
-description: Set up the Go MCP Function and optional ZueDocs site as separate Vercel projects.
+description: How the MCP Function and optional ZueDocs site deploy to Vercel.
 order: 3
 category: Operations
-summary: Vercel, custom domains, API keys, and Git-triggered deployments.
+summary: Vercel, the custom domain, environment variables and Git-triggered deployments.
 ---
 
 ## API Vercel project
 
-Create a new Vercel project from your Git repository. Its **Root Directory** should be the repository root (`/`), Framework Preset **Other**. The root `vercel.json` maps `/mcp` to the Go Function under `api/mcp.go` and limits Git auto-deployments to `main`.
+The Vercel project `imessage-notify-mcp` deploys the repository root with Framework Preset **Other**. The root `vercel.json` maps `/mcp` to the Go Function under `api/mcp.go` and limits Git auto-deployments to `main`.
 
-Set **`KEYMASTER_URL`** and **`MCP_RESOURCE_URL`** as Production environment variables. Nothing is registered in keymaster: the first time you connect a client, keymaster marks the server **New server** and approving adds it. `MCP_RESOURCE_URL` is the exact URL you give clients:
+Production needs **`KEYMASTER_URL`**, **`MCP_RESOURCE_URL`**, **`LINQ_API_KEY`** and **`IMESSAGE_RECIPIENT`**; environment changes apply on the next deployment. Nothing is registered in keymaster: the first time you connect a client, keymaster marks the server **New server** and approving adds it. `MCP_RESOURCE_URL` is the exact URL you give clients:
 
 ```text
-https://api.your-domain.example/mcp
+https://imessage-mcp.ashray.xyz/mcp
 ```
 
 Test the MCP initialization handshake and verify that unauthenticated requests get 401 before connecting a client.
@@ -24,7 +24,7 @@ If desired, create a separate Vercel project from the same Git repository and se
 
 ## Custom domains
 
-Add each host to the corresponding Vercel project, inspect its required DNS records, and configure those records in your DNS provider. Do not assume that the API host and docs host should point to the same project.
+`imessage-mcp.ashray.xyz` is a DNS-only Cloudflare CNAME to the record Vercel asked for. A docs host, if added, belongs to the separate docs project.
 
 ## Local checks
 
